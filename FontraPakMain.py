@@ -277,11 +277,11 @@ class FontraMainWidget(QMainWindow):
         centralWidget = QWidget()
         layout = QVBoxLayout(centralWidget)
 
-        buttonNew = QPushButton("&New Font...", self)
+        buttonNew = QPushButton("&New Font...")
         buttonNew.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         buttonNew.clicked.connect(self.newFont)
 
-        buttonOpen = QPushButton("&Open Font...", self)
+        buttonOpen = QPushButton("&Open Font...")
         buttonOpen.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         buttonOpen.clicked.connect(self.openFont)
 
@@ -291,7 +291,7 @@ class FontraMainWidget(QMainWindow):
         buttonsLayout.addStretch()
 
         if sys.platform in {"darwin", "win32", "linux"} and not runningAsFlatpak():
-            self.downloadButton = QPushButton("‼️ A new version is available ‼️", self)
+            self.downloadButton = QPushButton("‼️ A new version is available ‼️")
             self.downloadButton.setSizePolicy(
                 QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
             )
@@ -641,7 +641,7 @@ class PreferencesWindow(QWidget):
 
         pluginsLabel = QLabel("Plugins folder:")
 
-        buttonAskFolder = QPushButton("&Choose...", self)
+        buttonAskFolder = QPushButton("&Choose...")
         buttonAskFolder.setSizePolicy(
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
         )

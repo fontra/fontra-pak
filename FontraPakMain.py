@@ -15,7 +15,7 @@ import webbrowser
 from contextlib import aclosing
 from dataclasses import dataclass
 from datetime import datetime
-from random import random
+from random import uniform
 from urllib.parse import quote, urlencode
 from urllib.request import urlopen
 

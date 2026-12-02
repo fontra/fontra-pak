@@ -552,13 +552,11 @@ class FontraMainWidget(QMainWindow):
         exportProcess.start()
 
         def exportFinished():
-            if cancelled:
-                return
-
-            progressDialog.cancel()
+            progressDialog.canceled.disconnect(cancelExport)
+            progressDialog.close()
 
             try:
-                if exportProcess.exitcode:
+                if not cancelled and exportProcess.exitcode:
                     with open(logFilePath, encoding="utf-8") as logFile:
                         logFile.seek(0)
                         logData = logFile.read()

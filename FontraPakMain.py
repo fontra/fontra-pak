@@ -610,11 +610,7 @@ class FontraMainWidget(QMainWindow):
 
     def goToLatestDownload(self):
         _, downloadURL = fetchLatestReleaseInfo()
-
-        if downloadURL is None:
-            downloadURL = latestReleasePageURL
-
-        openURL(downloadURL)
+        openURL(downloadURL or latestReleasePageURL)
 
     def aboutFontra(self):
         showMessageDialog(

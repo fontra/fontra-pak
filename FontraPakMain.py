@@ -16,7 +16,7 @@ from contextlib import aclosing
 from dataclasses import dataclass
 from datetime import datetime
 from random import random
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 from urllib.request import urlopen
 
 import certifi
@@ -775,21 +775,18 @@ def openFile(path, port):
     applicationSettings.setValue("recentFiles", [str(path), *recentFiles][:10])
 
     assert path.is_absolute()
-    parts = list(path.parts)
-    if not path.drive:
-        assert parts[0] == "/"
-        del parts[0]
-    path = "/".join(quote(part, safe="") for part in parts)
+    assert path.drive or path.root == "/"
+    params = {"project": path.as_posix()[1:] if not path.drive else path.as_posix()}
 
-    readOnly = applicationSettings.value("openFontsInReadOnlyMode", False, type=bool)
+    if applicationSettings.value("openFontsInReadOnlyMode", False, type=bool):
+        params["read-only"] = "true"
+
     sampleText = applicationSettings.value("editorSampleText", "")
-    urlFragment = dumpURLFragment({"text": sampleText}) if sampleText else ""
     view = "editor" if sampleText else "fontoverview"
 
-    readOnlyStr = "&read-only=true" if readOnly else ""
-    openURL(
-        f"http://localhost:{port}/{view}.html?project={path}{readOnlyStr}{urlFragment}"
-    )
+    urlParams = urlencode(params, safe="/", quote_via=quote)
+    urlFragment = dumpURLFragment({"text": sampleText}) if sampleText else ""
+    openURL(f"http://localhost:{port}/{view}.html?{urlParams}{urlFragment}")
 
 
 def showMessageDialog(

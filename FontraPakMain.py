@@ -628,8 +628,7 @@ class PreferencesWindow(QWidget):
         super().__init__()
 
         self.setWindowTitle("Fontra Pak Preferences")
-        self.setMinimumWidth(450)
-        self.setMinimumHeight(100)
+        self.setMinimumSize(450, 100)
         self.setMaximumHeight(100)
 
         pluginsLabel = QLabel("Plugins folder:")

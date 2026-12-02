@@ -545,10 +545,7 @@ class FontraMainWidget(QMainWindow):
         progressDialog = QProgressDialog(
             f"Exporting “{os.path.basename(destPath)}”", "Cancel", 0, 0
         )
-        progressCancelButton = QPushButton("Cancel")
-        progressCancelButton.clicked.connect(cancelExport)
-
-        progressDialog.setCancelButton(progressCancelButton)
+        progressDialog.canceled.connect(cancelExport)
         progressDialog.setWindowTitle(f"Export as {fileExtension}")
         progressDialog.show()
 

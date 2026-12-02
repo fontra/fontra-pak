@@ -296,7 +296,7 @@ class FontraMainWidget(QMainWindow):
                 QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
             )
             self.downloadButton.clicked.connect(self.goToLatestDownload)
-            self.downloadButton.setVisible(False)
+            self.downloadButton.hide()
             buttonsLayout.addWidget(self.downloadButton)
             if "test-startup" not in sys.argv:
                 self.checkForUpdate(1500)
@@ -603,8 +603,8 @@ class FontraMainWidget(QMainWindow):
 
         latestVersion, downloadURL = fetchLatestReleaseInfo()
 
-        if downloadURL is not None and latestVersion != fontraVersion:
-            callInMainThread(self.downloadButton.setVisible, True)
+        if downloadURL and latestVersion != fontraVersion:
+            callInMainThread(self.downloadButton.show)
         else:
             # Try again in a bit more than a day
             hours = 24 + 4 * random()

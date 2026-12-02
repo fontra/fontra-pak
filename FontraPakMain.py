@@ -255,7 +255,7 @@ class FontraMainWidget(QMainWindow):
         ).setMenuRole(QAction.MenuRole.PreferencesRole)
         fileMenu.addSeparator()
         fileMenu.addAction(
-            "Quit", QKeySequence.StandardKey.Quit, self.quit,
+            "Quit", QKeySequence.StandardKey.Quit, self.quit
         ).setMenuRole(QAction.MenuRole.QuitRole)
 
         helpMenu = menuBar.addMenu("&Help")

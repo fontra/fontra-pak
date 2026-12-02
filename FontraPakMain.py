@@ -324,13 +324,11 @@ class FontraMainWidget(QMainWindow):
         layout.addWidget(self.dropAreaFrame, 1)
 
         readOnlyCheckBox = QCheckBox("Open fonts in read-only mode")
-        readOnlyCheckBox.setCheckState(
-            Qt.CheckState.Checked
-            if applicationSettings.value("openFontsInReadOnlyMode", False, type=bool)
-            else Qt.CheckState.Unchecked
+        readOnlyCheckBox.setChecked(
+            applicationSettings.value("openFontsInReadOnlyMode", False, type=bool)
         )
-        readOnlyCheckBox.stateChanged.connect(
-            lambda s: applicationSettings.setValue("openFontsInReadOnlyMode", bool(s))
+        readOnlyCheckBox.toggled.connect(
+            lambda s: applicationSettings.setValue("openFontsInReadOnlyMode", s),
         )
         layout.addWidget(readOnlyCheckBox)
 

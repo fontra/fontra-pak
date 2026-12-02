@@ -604,11 +604,8 @@ class FontraMainWidget(QMainWindow):
         if downloadURL and latestVersion != fontraVersion:
             callInMainThread(self.downloadButton.show)
         else:
-            # Try again in a bit more than a day
-            hours = 24 + 4 * random()
-            minutes = hours * 60
-            seconds = minutes * 60
-            msDelay = seconds * 1000
+            # Try again in a bit more than a day (3_600_000 ms = 1 hour)
+            msDelay = int(uniform(24, 28) * 3_600_000)
             callInMainThread(self.checkForUpdate, int(msDelay))
 
     def goToLatestDownload(self):

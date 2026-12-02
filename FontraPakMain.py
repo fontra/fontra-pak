@@ -274,7 +274,8 @@ class FontraMainWidget(QMainWindow):
 
         self.setAcceptDrops(True)
 
-        layout = QVBoxLayout()
+        centralWidget = QWidget()
+        layout = QVBoxLayout(centralWidget)
 
         buttonNew = QPushButton("&New Font...", self)
         buttonNew.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -351,9 +352,7 @@ class FontraMainWidget(QMainWindow):
         layout.addWidget(QLabel("Sample text:"))
         layout.addWidget(self.sampleTextBox)
 
-        widget = QWidget()
-        widget.setLayout(layout)
-        self.setCentralWidget(widget)
+        self.setCentralWidget(centralWidget)
 
     def closeEvent(self, event):
         if self.openProjects:

@@ -341,7 +341,7 @@ class FontraMainWidget(QMainWindow):
         self.sampleTextBox.setFixedHeight(50)
         self.sampleTextBox.setPlaceholderText(
             "Enter some text to launch into the editor view,\n"
-            + "or leave empty to launch into the font overview"
+            "or leave empty to launch into the font overview"
         )
 
         self.sampleTextBox.textChanged.connect(

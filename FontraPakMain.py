@@ -571,7 +571,7 @@ class FontraMainWidget(QMainWindow):
                             parent=self,
                         )
             finally:
-                os.unlink(logFilePath)
+                pathlib.Path(logFilePath).unlink(missing_ok=True)
 
         def exportProcessJoin():
             exportProcess.join()

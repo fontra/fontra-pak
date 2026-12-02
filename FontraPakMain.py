@@ -543,7 +543,7 @@ class FontraMainWidget(QMainWindow):
             os.kill(exportProcess.pid, signal.SIGINT)
 
         progressDialog = QProgressDialog(
-            f"Exporting “{os.path.basename(destPath)}”", "Cancel", 0, 0
+            f"Exporting “{os.path.basename(destPath)}”", "Cancel", 0, 0, self
         )
         progressDialog.canceled.connect(cancelExport)
         progressDialog.setWindowTitle(f"Export as {fileExtension}")

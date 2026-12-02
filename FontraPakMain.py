@@ -650,13 +650,11 @@ class PreferencesWindow(QWidget):
         pathLayout.addWidget(buttonAskFolder)
         pathLayout.addWidget(self.pluginsDirectoryLabel)
 
-        layout = QVBoxLayout()
+        layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         layout.addWidget(pluginsLabel)
         layout.addLayout(pathLayout)
         layout.addStretch()
-
-        self.setLayout(layout)
 
         self.resize(applicationSettings.value("prefs-size", QSize(600, 150)))
         self.move(applicationSettings.value("prefs-pos", QPoint(150, 150)))

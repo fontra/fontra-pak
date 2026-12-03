@@ -558,7 +558,6 @@ class FontraMainWidget(QMainWindow):
             try:
                 if not cancelled and exportProcess.exitcode:
                     with open(logFilePath, encoding="utf-8") as logFile:
-                        logFile.seek(0)
                         logData = logFile.read()
                         logLines = logData.splitlines()
                         infoText = (

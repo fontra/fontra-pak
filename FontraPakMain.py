@@ -1016,10 +1016,9 @@ def main():
     if instanceRunning and paths:
         sys.exit(0)
 
+    queue = multiprocessing.Queue()
     host = "localhost"
     port = findFreeTCPPort(host=host)
-
-    queue = multiprocessing.Queue()
     serverProcess = multiprocessing.Process(
         target=runFontraServer,
         args=(

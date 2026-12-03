@@ -1008,19 +1008,8 @@ class SingleInstanceServer(QObject):
 def main():
     os.environ["SSL_CERT_FILE"] = certifi.where()
 
-    queue = multiprocessing.Queue()
     host = "localhost"
     port = findFreeTCPPort(host=host)
-    serverProcess = multiprocessing.Process(
-        target=runFontraServer,
-        args=(
-            host,
-            port,
-            applicationSettings.value("plugins-dir") or None,
-            queue,
-        ),
-    )
-    serverProcess.start()
 
     app = FontraApplication(sys.argv, port)
     app.setWindowIcon(QIcon(str(resourcePath("icon/FontraIcon.ico"))))
@@ -1031,9 +1020,19 @@ def main():
     instanceRunning = singleInstance and connectToRunningInstance(paths)
 
     if instanceRunning and paths:
-        serverProcess.terminate()
-        serverProcess.join()
         sys.exit(0)
+
+    queue = multiprocessing.Queue()
+    serverProcess = multiprocessing.Process(
+        target=runFontraServer,
+        args=(
+            host,
+            port,
+            applicationSettings.value("plugins-dir") or None,
+            queue,
+        ),
+    )
+    serverProcess.start()
 
     if singleInstance and not instanceRunning:
         singleInstanceServer = SingleInstanceServer(port)  # noqa: F841

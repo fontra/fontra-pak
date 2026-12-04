@@ -1008,6 +1008,14 @@ class SingleInstanceServer(QObject):
 def main():
     os.environ["SSL_CERT_FILE"] = certifi.where()
 
+    # macOS already hands files to the running instance itself
+    singleInstance = sys.platform != "darwin" and "--new-instance" not in sys.argv
+    paths = getFontPathsFromArguments(sys.argv[1:])
+    instanceRunning = singleInstance and connectToRunningInstance(paths)
+
+    if instanceRunning and paths:
+        sys.exit(0)
+
     queue = multiprocessing.Queue()
     host = "localhost"
     port = findFreeTCPPort(host=host)
@@ -1024,16 +1032,6 @@ def main():
 
     app = FontraApplication(sys.argv, port)
     app.setWindowIcon(QIcon(str(resourcePath("icon/FontraIcon.ico"))))
-
-    # macOS already hands files to the running instance itself
-    singleInstance = sys.platform != "darwin" and "--new-instance" not in sys.argv
-    paths = getFontPathsFromArguments(app.arguments()[1:])
-    instanceRunning = singleInstance and connectToRunningInstance(paths)
-
-    if instanceRunning and paths:
-        serverProcess.terminate()
-        serverProcess.join()
-        sys.exit(0)
 
     if singleInstance and not instanceRunning:
         singleInstanceServer = SingleInstanceServer(port)  # noqa: F841

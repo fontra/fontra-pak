@@ -595,7 +595,7 @@ class FontraMainWidget(QMainWindow):
 
         latestVersion, downloadURL = fetchLatestReleaseInfo()
 
-        if downloadURL and latestVersion != fontraVersion:
+        if downloadURL is not None and latestVersion != fontraVersion:
             callInMainThread(self.downloadButton.show)
         else:
             # Try again in a bit more than a day (3_600_000 ms = 1 hour)

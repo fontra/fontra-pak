@@ -962,6 +962,7 @@ def connectToRunningInstance(paths):
         # foreground when opening files from Windows File Explorer.
         if sys.platform == "win32":
             import ctypes
+
             ctypes.windll.user32.AllowSetForegroundWindow(-1)  # -1 = ASFW_ANY
         socket.write(json.dumps(paths).encode("utf-8"))
         socket.flush()

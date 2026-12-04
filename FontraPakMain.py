@@ -62,6 +62,9 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+if sys.platform == "win32":
+    import ctypes
+
 fileTypes = [
     # name, extension
     ("Fontra", "fontra"),
@@ -958,6 +961,8 @@ def connectToRunningInstance(paths):
     if not socket.waitForConnected(500):
         return False
     if paths:
+        if sys.platform == "win32":
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)  # -1 = ASFW_ANY
         socket.write(json.dumps(paths).encode("utf-8"))
         socket.flush()
         socket.waitForBytesWritten(1000)

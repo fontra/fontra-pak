@@ -15,8 +15,8 @@ import webbrowser
 from contextlib import aclosing
 from dataclasses import dataclass
 from datetime import datetime
-from random import random
-from urllib.parse import quote
+from random import uniform
+from urllib.parse import quote, urlencode
 from urllib.request import urlopen
 
 import certifi
@@ -255,9 +255,7 @@ class FontraMainWidget(QMainWindow):
         ).setMenuRole(QAction.MenuRole.PreferencesRole)
         fileMenu.addSeparator()
         fileMenu.addAction(
-            "Quit",
-            QKeySequence.StandardKey.Quit,
-            lambda: QApplication.instance().quit(),
+            "Quit", QKeySequence.StandardKey.Quit, self.quit
         ).setMenuRole(QAction.MenuRole.QuitRole)
 
         helpMenu = menuBar.addMenu("&Help")
@@ -276,13 +274,14 @@ class FontraMainWidget(QMainWindow):
 
         self.setAcceptDrops(True)
 
-        layout = QVBoxLayout()
+        centralWidget = QWidget()
+        layout = QVBoxLayout(centralWidget)
 
-        buttonNew = QPushButton("&New Font...", self)
+        buttonNew = QPushButton("&New Font...")
         buttonNew.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         buttonNew.clicked.connect(self.newFont)
 
-        buttonOpen = QPushButton("&Open Font...", self)
+        buttonOpen = QPushButton("&Open Font...")
         buttonOpen.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         buttonOpen.clicked.connect(self.openFont)
 
@@ -292,12 +291,12 @@ class FontraMainWidget(QMainWindow):
         buttonsLayout.addStretch()
 
         if sys.platform in {"darwin", "win32", "linux"} and not runningAsFlatpak():
-            self.downloadButton = QPushButton("‼️ A new version is available ‼️", self)
+            self.downloadButton = QPushButton("‼️ A new version is available ‼️")
             self.downloadButton.setSizePolicy(
                 QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
             )
             self.downloadButton.clicked.connect(self.goToLatestDownload)
-            self.downloadButton.setVisible(False)
+            self.downloadButton.hide()
             buttonsLayout.addWidget(self.downloadButton)
             if "test-startup" not in sys.argv:
                 self.checkForUpdate(1500)
@@ -325,13 +324,11 @@ class FontraMainWidget(QMainWindow):
         layout.addWidget(self.dropAreaFrame, 1)
 
         readOnlyCheckBox = QCheckBox("Open fonts in read-only mode")
-        readOnlyCheckBox.setCheckState(
-            Qt.CheckState.Checked
-            if applicationSettings.value("openFontsInReadOnlyMode", False, type=bool)
-            else Qt.CheckState.Unchecked
+        readOnlyCheckBox.setChecked(
+            applicationSettings.value("openFontsInReadOnlyMode", False, type=bool)
         )
-        readOnlyCheckBox.stateChanged.connect(
-            lambda s: applicationSettings.setValue("openFontsInReadOnlyMode", bool(s))
+        readOnlyCheckBox.toggled.connect(
+            lambda s: applicationSettings.setValue("openFontsInReadOnlyMode", s),
         )
         layout.addWidget(readOnlyCheckBox)
 
@@ -353,9 +350,7 @@ class FontraMainWidget(QMainWindow):
         layout.addWidget(QLabel("Sample text:"))
         layout.addWidget(self.sampleTextBox)
 
-        widget = QWidget()
-        widget.setLayout(layout)
-        self.setCentralWidget(widget)
+        self.setCentralWidget(centralWidget)
 
     def closeEvent(self, event):
         if self.openProjects:
@@ -548,12 +543,9 @@ class FontraMainWidget(QMainWindow):
             os.kill(exportProcess.pid, signal.SIGINT)
 
         progressDialog = QProgressDialog(
-            f"Exporting “{os.path.basename(destPath)}”", "Cancel", 0, 0
+            f"Exporting “{os.path.basename(destPath)}”", "Cancel", 0, 0, self
         )
-        progressCancelButton = QPushButton("Cancel")
-        progressCancelButton.clicked.connect(cancelExport)
-
-        progressDialog.setCancelButton(progressCancelButton)
+        progressDialog.canceled.connect(cancelExport)
         progressDialog.setWindowTitle(f"Export as {fileExtension}")
         progressDialog.show()
 
@@ -563,12 +555,11 @@ class FontraMainWidget(QMainWindow):
             if cancelled:
                 return
 
-            progressDialog.cancel()
+            progressDialog.close()
 
             try:
                 if exportProcess.exitcode:
                     with open(logFilePath, encoding="utf-8") as logFile:
-                        logFile.seek(0)
                         logData = logFile.read()
                         logLines = logData.splitlines()
                         infoText = (
@@ -607,22 +598,15 @@ class FontraMainWidget(QMainWindow):
         latestVersion, downloadURL = fetchLatestReleaseInfo()
 
         if downloadURL is not None and latestVersion != fontraVersion:
-            callInMainThread(self.downloadButton.setVisible, True)
+            callInMainThread(self.downloadButton.show)
         else:
-            # Try again in a bit more than a day
-            hours = 24 + 4 * random()
-            minutes = hours * 60
-            seconds = minutes * 60
-            msDelay = seconds * 1000
+            # Try again in a bit more than a day (3_600_000 ms = 1 hour)
+            msDelay = int(uniform(24, 28) * 3_600_000)
             callInMainThread(self.checkForUpdate, int(msDelay))
 
     def goToLatestDownload(self):
         _, downloadURL = fetchLatestReleaseInfo()
-
-        if downloadURL is None:
-            downloadURL = latestReleasePageURL
-
-        openURL(downloadURL)
+        openURL(downloadURL if downloadURL is not None else latestReleasePageURL)
 
     def aboutFontra(self):
         showMessageDialog(
@@ -640,13 +624,12 @@ class PreferencesWindow(QWidget):
         super().__init__()
 
         self.setWindowTitle("Fontra Pak Preferences")
-        self.setMinimumWidth(450)
-        self.setMinimumHeight(100)
+        self.setMinimumSize(450, 100)
         self.setMaximumHeight(100)
 
         pluginsLabel = QLabel("Plugins folder:")
 
-        buttonAskFolder = QPushButton("&Choose...", self)
+        buttonAskFolder = QPushButton("&Choose...")
         buttonAskFolder.setSizePolicy(
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
         )
@@ -663,13 +646,11 @@ class PreferencesWindow(QWidget):
         pathLayout.addWidget(buttonAskFolder)
         pathLayout.addWidget(self.pluginsDirectoryLabel)
 
-        layout = QVBoxLayout()
+        layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         layout.addWidget(pluginsLabel)
         layout.addLayout(pathLayout)
         layout.addStretch()
-
-        self.setLayout(layout)
 
         self.resize(applicationSettings.value("prefs-size", QSize(600, 150)))
         self.move(applicationSettings.value("prefs-pos", QPoint(150, 150)))
@@ -795,21 +776,18 @@ def openFile(path, port):
     applicationSettings.setValue("recentFiles", [str(path), *recentFiles][:10])
 
     assert path.is_absolute()
-    parts = list(path.parts)
-    if not path.drive:
-        assert parts[0] == "/"
-        del parts[0]
-    path = "/".join(quote(part, safe="") for part in parts)
+    assert path.drive or path.root == "/"
+    params = {"project": path.as_posix()[1:] if not path.drive else path.as_posix()}
 
-    readOnly = applicationSettings.value("openFontsInReadOnlyMode", False, type=bool)
+    if applicationSettings.value("openFontsInReadOnlyMode", False, type=bool):
+        params["read-only"] = "true"
+
     sampleText = applicationSettings.value("editorSampleText", "")
-    urlFragment = dumpURLFragment({"text": sampleText}) if sampleText else ""
     view = "editor" if sampleText else "fontoverview"
 
-    readOnlyStr = "&read-only=true" if readOnly else ""
-    openURL(
-        f"http://localhost:{port}/{view}.html?project={path}{readOnlyStr}{urlFragment}"
-    )
+    urlParams = urlencode(params, safe="/", quote_via=quote)
+    urlFragment = dumpURLFragment({"text": sampleText}) if sampleText else ""
+    openURL(f"http://localhost:{port}/{view}.html?{urlParams}{urlFragment}")
 
 
 def showMessageDialog(

@@ -958,6 +958,12 @@ def connectToRunningInstance(paths):
     if not socket.waitForConnected(500):
         return False
     if paths:
+        # Allow the running instance to bring the browser window to the
+        # foreground when opening files from Windows File Explorer.
+        if sys.platform == "win32":
+            import ctypes
+
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)  # -1 = ASFW_ANY
         socket.write(json.dumps(paths).encode("utf-8"))
         socket.flush()
         socket.waitForBytesWritten(1000)

@@ -46,6 +46,11 @@ jobs:
       - name: Git checkout
         uses: actions/checkout@v7
 
+      # PyInstaller can only bundle libraries that are present on the build machine.
+      # Without these, libxkbcommon.so.0 gets bundled but libxkbcommon-x11.so.0
+      # does not, which likely causes the segfault under XCB when the bundled
+      # library is mixed with the host's newer one. See:
+      # https://github.com/fontra/fontra-pak/issues/268
       - name: Install Linux system dependencies
         if: ${{ matrix.NAME == 'Ubuntu' }}
         run: |

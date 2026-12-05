@@ -46,21 +46,14 @@ jobs:
       - name: Git checkout
         uses: actions/checkout@v7
 
-      # PyInstaller can only bundle libraries that are present on the build machine.
-      # Without these, libxkbcommon.so.0 gets bundled but libxkbcommon-x11.so.0
-      # does not, which likely causes the segfault under XCB when the bundled
-      # library is mixed with the host's newer one. See:
+      # Bundle libxkbcommon-x11 so it matches the bundled libxkbcommon.
+      # Mixing it with the host's copy segfaults under XCB, see
       # https://github.com/fontra/fontra-pak/issues/268
-      - name: Install Linux system dependencies
+      - name: Install libxkbcommon-x11
         if: ${{ matrix.NAME == 'Ubuntu' }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 \
-            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
-            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xfixes0 \
-            libxcb-randr0 libxcb-render0 libxcb-shm0 libxcb-sync1 libxcb-glx0 \
-            libxcb-xkb1 fontconfig
+          sudo apt-get install -y --no-install-recommends libxkbcommon-x11-0
 
       - name: Set up Node.js
         uses: actions/setup-node@v7

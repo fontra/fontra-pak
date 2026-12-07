@@ -4,11 +4,18 @@ git+https://github.com/fontra/fontra-rcjk.git
 git+https://github.com/fontra/fontra-glyphs.git
 aiohttp==3.14.5
 setuptools==84.2.1
+
+# macOS: keep Qt 6.7 to preserve macOS 11 support.
 PyQt6==6.7.1 ; sys_platform == "darwin"
-PyQt6==6.11.0 ; sys_platform != "darwin"
 PyQt6-Qt6==6.7.3 ; sys_platform == "darwin"
-PyQt6-Qt6==6.11.2 ; sys_platform != "darwin"
-PyQt6-sip==13.10.3 ; sys_platform == "darwin"
-PyQt6-sip==13.12.0 ; sys_platform != "darwin"
+
+# Linux/Windows: Qt 6.8 or newer is required for native GNOME Wayland decorations.
+PyQt6==6.8.1 ; sys_platform != "darwin"
+PyQt6-Qt6==6.8.2 ; sys_platform != "darwin"
+
+# Shared across macOS, Linux and Windows.
+# Requires Python >=3.10.
+PyQt6-sip==13.13.1
+
 psutil==7.2.2
 certifi==2026.11.20

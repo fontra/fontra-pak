@@ -271,8 +271,9 @@ class FontraMainWidget(QMainWindow):
 
         self.setWindowTitle("Fontra Pak")
 
-        self.resize(applicationSettings.value("size", QSize(720, 480)))
-        self.move(applicationSettings.value("pos", QPoint(50, 50)))
+        geometry = applicationSettings.value("mainWindowGeometry")
+        if geometry is not None:
+            self.restoreGeometry(geometry)
 
         self.setAcceptDrops(True)
 
@@ -370,8 +371,7 @@ class FontraMainWidget(QMainWindow):
             if response == QMessageBox.StandardButton.Cancel:
                 event.ignore()
 
-        applicationSettings.setValue("size", self.size())
-        applicationSettings.setValue("pos", self.pos())
+        applicationSettings.setValue("mainWindowGeometry", self.saveGeometry())
 
         QApplication.closeAllWindows()
 

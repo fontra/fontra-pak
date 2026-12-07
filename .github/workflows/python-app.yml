@@ -46,6 +46,15 @@ jobs:
       - name: Git checkout
         uses: actions/checkout@v7
 
+      # Bundle libxkbcommon-x11 so it matches the bundled libxkbcommon.
+      # Mixing it with the host's copy segfaults under XCB, see
+      # https://github.com/fontra/fontra-pak/issues/268
+      - name: Install libxkbcommon-x11
+        if: ${{ matrix.NAME == 'Ubuntu' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-x11-0
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:

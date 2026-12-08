@@ -561,12 +561,12 @@ class FontraMainWidget(QMainWindow):
         exportProcess.start()
 
         def exportFinished():
-            if cancelled:
-                return
-
-            progressDialog.close()
-
             try:
+                if cancelled:
+                    return
+
+                progressDialog.accept()
+
                 if exportProcess.exitcode:
                     with open(logFilePath, encoding="utf-8") as logFile:
                         logData = logFile.read()
@@ -581,7 +581,7 @@ class FontraMainWidget(QMainWindow):
                             parent=self,
                         )
             finally:
-                os.unlink(logFilePath)
+                pathlib.Path(logFilePath).unlink(True)
 
         def exportProcessJoin():
             exportProcess.join()

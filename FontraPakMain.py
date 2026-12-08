@@ -488,7 +488,7 @@ class FontraMainWidget(QMainWindow):
         self.preferencesWindow.raise_()
 
     def quit(self):
-        QApplication.instance().quit()
+        self.close()
 
     def messageFromServer(self, item):
         action, arguments = item

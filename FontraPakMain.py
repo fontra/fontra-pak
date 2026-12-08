@@ -360,6 +360,14 @@ class FontraMainWidget(QMainWindow):
 
     def closeEvent(self, event):
         if self.openProjects:
+            if self.isMinimized():
+                self.setWindowState(
+                    (self.windowState() & ~Qt.WindowState.WindowMinimized)
+                    | Qt.WindowState.WindowActive
+                )
+                self.show()
+                self.raise_()
+                self.activateWindow()
             response = showMessageDialog(
                 "There are still open fonts, are you sure you want to quit?",
                 "Quitting Fontra Pak will cause open browser tabs to stop working.",

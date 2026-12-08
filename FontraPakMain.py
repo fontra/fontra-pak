@@ -264,7 +264,8 @@ class FontraMainWidget(QMainWindow):
         helpMenu.addAction("Documentation", lambda: openURL(docsURL))
         helpMenu.addAction("Changelog", lambda: openURL(changelogURL))
         helpMenu.addSeparator()
-        helpMenu.addAction("Download latest Fontra Pak", self.goToLatestDownload)
+        if sys.platform in {"darwin", "win32", "linux"} and not runningAsFlatpak():
+            helpMenu.addAction("Download latest Fontra Pak", self.goToLatestDownload)
         helpMenu.addAction("About Fontra Pak", self.aboutFontra).setMenuRole(
             QAction.MenuRole.AboutRole
         )

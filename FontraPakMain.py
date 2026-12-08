@@ -358,13 +358,7 @@ class FontraMainWidget(QMainWindow):
     def closeEvent(self, event):
         if self.openProjects:
             if self.isMinimized():
-                self.setWindowState(
-                    (self.windowState() & ~Qt.WindowState.WindowMinimized)
-                    | Qt.WindowState.WindowActive
-                )
-                self.show()
-                self.raise_()
-                self.activateWindow()
+                self.showMainWindow()
             response = showMessageDialog(
                 "There are still open fonts, are you sure you want to quit?",
                 "Quitting Fontra Pak will cause open browser tabs to stop working.",
@@ -452,6 +446,7 @@ class FontraMainWidget(QMainWindow):
         fontPaths = [pathlib.Path(p) for p in paths if isFontPath(p)]
         notFonts = [f"“{pathlib.Path(p).name}”" for p in paths if not isFontPath(p)]
         if notFonts:
+            self.showMainWindow()
             showMessageDialog(
                 "Cannot open " + ", ".join(notFonts),
                 "Not a font, or not a supported font format",
@@ -491,6 +486,21 @@ class FontraMainWidget(QMainWindow):
     def quit(self):
         QApplication.instance().quit()
 
+    def showMainWindow(self, bringToFront=False):
+        self.setWindowState(
+            (self.windowState() & ~Qt.WindowState.WindowMinimized)
+            | Qt.WindowState.WindowActive
+        )
+        if bringToFront:
+            wFlags = self.windowFlags()
+            self.setWindowFlags(wFlags | Qt.WindowType.WindowStaysOnTopHint)
+            self.show()
+            self.setWindowFlags(wFlags)
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        QApplication.processEvents()
+
     def messageFromServer(self, item):
         action, arguments = item
         handler = getattr(self, action, None)
@@ -503,11 +513,7 @@ class FontraMainWidget(QMainWindow):
         sourcePath = pathlib.Path(path)
         fileExtension = options["format"]
 
-        wFlags = self.windowFlags()
-        self.setWindowFlags(wFlags | Qt.WindowType.WindowStaysOnTopHint)
-        self.show()
-        self.setWindowFlags(wFlags)
-        self.show()
+        self.showMainWindow(True)
 
         destPath, fileType = QFileDialog.getSaveFileName(
             self,

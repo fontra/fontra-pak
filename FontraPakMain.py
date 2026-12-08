@@ -393,10 +393,7 @@ class FontraMainWidget(QMainWindow):
         self.dropAreaFrame.setDropping(False)
 
         files = [u.toLocalFile() for u in event.mimeData().urls()]
-        fontPaths = self._filterFontPaths(files)
-
-        for path in fontPaths:
-            openFile(path, self.port)
+        self.openFiles(files)
 
         event.acceptProposedAction()
 
@@ -439,13 +436,16 @@ class FontraMainWidget(QMainWindow):
         dialog = OpenFontDialog(self, self.activeFolder)
         paths = dialog.fontPaths if dialog.exec() else []
 
-        fontPaths = self._filterFontPaths(paths)
+        fontPaths = self.openFiles(paths)
 
         if fontPaths:
             applicationSettings.setValue("activeFolder", str(fontPaths[0].parent))
 
-        for fontPath in fontPaths:
-            openFile(fontPath, self.port)
+    def openFiles(self, paths):
+        fontPaths = self._filterFontPaths(paths)
+        for path in fontPaths:
+            openFile(path, self.port)
+        return fontPaths
 
     def _filterFontPaths(self, paths):
         fontPaths = [pathlib.Path(p) for p in paths if isFontPath(p)]
@@ -915,13 +915,6 @@ def queueGetter(queue, callback):
         callInMainThread(callback, item)
 
 
-def openPathsFromArguments(args, port):
-    """Open fonts passed on the command line (e.g. from a file manager)."""
-    for arg in args:
-        if isFontPath(arg):
-            openFile(arg, port)
-
-
 def getSingleInstanceName():
     # A different copy of the app (another install, a frozen build, a source
     # checkout) gets its own name, so copies never hand files to each other.
@@ -933,8 +926,12 @@ def getSingleInstanceName():
 singleInstanceName = getSingleInstanceName()
 
 
-def getFontPathsFromArguments(args):
-    return [str(pathlib.Path(arg).resolve()) for arg in args if isFontPath(arg)]
+def getPathsFromArguments(args):
+    return [
+        str(pathlib.Path(arg).resolve())
+        for arg in args
+        if not arg.startswith("-") and arg != "test-startup"
+    ]
 
 
 def connectToRunningInstance(paths):
@@ -963,9 +960,9 @@ def connectToRunningInstance(paths):
 class SingleInstanceServer(QObject):
     """Receive font paths from later launches of the app."""
 
-    def __init__(self, port):
+    def __init__(self, mainWindow):
         super().__init__()
-        self.port = port
+        self.mainWindow = mainWindow
         self.server = QLocalServer(self)
         self.server.newConnection.connect(self.newConnection)
         self.server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
@@ -993,9 +990,8 @@ class SingleInstanceServer(QObject):
         if not isinstance(paths, list):
             return
         socket.disconnectFromServer()
-        for path in paths:
-            if isinstance(path, str) and isFontPath(path):
-                openFile(path, self.port)
+        if paths:
+            self.mainWindow.openFiles([p for p in paths if isinstance(p, str)])
 
 
 def main():
@@ -1003,7 +999,7 @@ def main():
 
     # macOS already hands files to the running instance itself
     singleInstance = sys.platform != "darwin" and "--new-instance" not in sys.argv
-    paths = getFontPathsFromArguments(sys.argv[1:])
+    paths = getPathsFromArguments(sys.argv[1:])
     instanceRunning = singleInstance and connectToRunningInstance(paths)
 
     if instanceRunning and paths:
@@ -1026,9 +1022,6 @@ def main():
     app = FontraApplication(sys.argv, port)
     app.setWindowIcon(QIcon(str(resourcePath("icon/FontraIcon.ico"))))
 
-    if singleInstance and not instanceRunning:
-        singleInstanceServer = SingleInstanceServer(port)  # noqa: F841
-
     def cleanup():
         queue.put(None)
         thread.join()
@@ -1043,6 +1036,9 @@ def main():
 
     mainWindow = FontraMainWidget(port)
 
+    if singleInstance and not instanceRunning:
+        singleInstanceServer = SingleInstanceServer(mainWindow)  # noqa: F841
+
     app.setStyleSheet(resourcePath("style/style.qss").read_text(encoding="utf-8"))
 
     thread = callInNewThread(queueGetter, queue, mainWindow.messageFromServer)
@@ -1050,7 +1046,9 @@ def main():
     mainWindow.show()
 
     # app.arguments()[0] is the program name; Qt has already removed its own options
-    QTimer.singleShot(0, lambda: openPathsFromArguments(app.arguments()[1:], port))
+    initialPaths = getPathsFromArguments(app.arguments()[1:])
+    if initialPaths:
+        QTimer.singleShot(0, lambda: mainWindow.openFiles(initialPaths))
 
     if "test-startup" in sys.argv:
 

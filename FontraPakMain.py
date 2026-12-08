@@ -374,6 +374,7 @@ class FontraMainWidget(QMainWindow):
             )
             if response == QMessageBox.StandardButton.Cancel:
                 event.ignore()
+                return
 
         applicationSettings.setValue("mainWindowGeometry", self.saveGeometry())
 

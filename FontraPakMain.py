@@ -543,11 +543,7 @@ class FontraMainWidget(QMainWindow):
             args=(sourcePath, destPath, fileExtension, logFilePath),
         )
 
-        cancelled = False
-
         def cancelExport():
-            nonlocal cancelled
-            cancelled = True
             assert exportProcess.pid is not None
             os.kill(exportProcess.pid, signal.SIGINT)
 
@@ -562,7 +558,7 @@ class FontraMainWidget(QMainWindow):
 
         def exportFinished():
             try:
-                if cancelled:
+                if progressDialog.wasCanceled():
                     return
 
                 progressDialog.accept()

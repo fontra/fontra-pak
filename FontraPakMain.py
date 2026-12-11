@@ -134,14 +134,15 @@ applicationSettings = QSettings("xyz.fontra", "FontraPak")
 
 
 class FontraApplication(QApplication):
-    def __init__(self, argv, port):
-        self.port = port
+    fileOpenedSignal = pyqtSignal(str)
+
+    def __init__(self, argv):
         super().__init__(argv)
 
     def event(self, event):
-        """Handle macOS FileOpen events."""
+        """Handle (likely only macOS) FileOpen events."""
         if event.type() == QEvent.Type.FileOpen:
-            openFile(event.file(), self.port)
+            self.fileOpenedSignal.emit(event.file())
         else:
             return super().event(event)
 
@@ -363,13 +364,7 @@ class FontraMainWidget(QMainWindow):
     def closeEvent(self, event):
         if self.openProjects:
             if self.isMinimized():
-                self.setWindowState(
-                    (self.windowState() & ~Qt.WindowState.WindowMinimized)
-                    | Qt.WindowState.WindowActive
-                )
-                self.show()
-                self.raise_()
-                self.activateWindow()
+                self.showMainWindow()
             response = showMessageDialog(
                 "There are still open fonts, are you sure you want to quit?",
                 "Quitting Fontra Pak will cause open browser tabs to stop working.",
@@ -380,6 +375,7 @@ class FontraMainWidget(QMainWindow):
             )
             if response == QMessageBox.StandardButton.Cancel:
                 event.ignore()
+                return
 
         applicationSettings.setValue("mainWindowGeometry", self.saveGeometry())
 
@@ -399,10 +395,7 @@ class FontraMainWidget(QMainWindow):
         self.dropAreaFrame.setDropping(False)
 
         files = [u.toLocalFile() for u in event.mimeData().urls()]
-        fontPaths = self._filterFontPaths(files)
-
-        for path in fontPaths:
-            openFile(path, self.port)
+        self.openFiles(files)
 
         event.acceptProposedAction()
 
@@ -445,18 +438,22 @@ class FontraMainWidget(QMainWindow):
         dialog = OpenFontDialog(self, self.activeFolder)
         paths = dialog.fontPaths if dialog.exec() else []
 
-        fontPaths = self._filterFontPaths(paths)
+        fontPaths = self.openFiles(paths)
 
         if fontPaths:
             applicationSettings.setValue("activeFolder", str(fontPaths[0].parent))
 
-        for fontPath in fontPaths:
-            openFile(fontPath, self.port)
+    def openFiles(self, paths):
+        fontPaths = self._filterFontPaths(paths)
+        for path in fontPaths:
+            openFile(path, self.port)
+        return fontPaths
 
     def _filterFontPaths(self, paths):
         fontPaths = [pathlib.Path(p) for p in paths if isFontPath(p)]
         notFonts = [f"“{pathlib.Path(p).name}”" for p in paths if not isFontPath(p)]
         if notFonts:
+            self.showMainWindow()
             showMessageDialog(
                 "Cannot open " + ", ".join(notFonts),
                 "Not a font, or not a supported font format",
@@ -494,7 +491,22 @@ class FontraMainWidget(QMainWindow):
         self.preferencesWindow.raise_()
 
     def quit(self):
-        QApplication.instance().quit()
+        self.close()
+
+    def showMainWindow(self, bringToFront=False):
+        self.setWindowState(
+            (self.windowState() & ~Qt.WindowState.WindowMinimized)
+            | Qt.WindowState.WindowActive
+        )
+        if bringToFront:
+            wFlags = self.windowFlags()
+            self.setWindowFlags(wFlags | Qt.WindowType.WindowStaysOnTopHint)
+            self.show()
+            self.setWindowFlags(wFlags)
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        QApplication.processEvents()
 
     def messageFromServer(self, item):
         action, arguments = item
@@ -508,11 +520,7 @@ class FontraMainWidget(QMainWindow):
         sourcePath = pathlib.Path(path)
         fileExtension = options["format"]
 
-        wFlags = self.windowFlags()
-        self.setWindowFlags(wFlags | Qt.WindowType.WindowStaysOnTopHint)
-        self.show()
-        self.setWindowFlags(wFlags)
-        self.show()
+        self.showMainWindow(True)
 
         destPath, fileType = QFileDialog.getSaveFileName(
             self,
@@ -549,11 +557,7 @@ class FontraMainWidget(QMainWindow):
             args=(sourcePath, destPath, fileExtension, logFilePath),
         )
 
-        cancelled = False
-
         def cancelExport():
-            nonlocal cancelled
-            cancelled = True
             assert exportProcess.pid is not None
             os.kill(exportProcess.pid, signal.SIGINT)
 
@@ -567,12 +571,12 @@ class FontraMainWidget(QMainWindow):
         exportProcess.start()
 
         def exportFinished():
-            if cancelled:
-                return
-
-            progressDialog.close()
-
             try:
+                if progressDialog.wasCanceled():
+                    return
+
+                progressDialog.accept()
+
                 if exportProcess.exitcode:
                     with open(logFilePath, encoding="utf-8") as logFile:
                         logData = logFile.read()
@@ -587,7 +591,7 @@ class FontraMainWidget(QMainWindow):
                             parent=self,
                         )
             finally:
-                os.unlink(logFilePath)
+                pathlib.Path(logFilePath).unlink(True)
 
         def exportProcessJoin():
             exportProcess.join()
@@ -944,13 +948,6 @@ def queueGetter(queue, callback):
         callInMainThread(callback, item)
 
 
-def openPathsFromArguments(args, port):
-    """Open fonts passed on the command line (e.g. from a file manager)."""
-    for arg in args:
-        if isFontPath(arg):
-            openFile(arg, port)
-
-
 def getSingleInstanceName():
     # A different copy of the app (another install, a frozen build, a source
     # checkout) gets its own name, so copies never hand files to each other.
@@ -962,8 +959,12 @@ def getSingleInstanceName():
 singleInstanceName = getSingleInstanceName()
 
 
-def getFontPathsFromArguments(args):
-    return [str(pathlib.Path(arg).resolve()) for arg in args if isFontPath(arg)]
+def getPathsFromArguments(args):
+    return [
+        str(pathlib.Path(arg).resolve())
+        for arg in args
+        if not arg.startswith("-") and arg != "test-startup"
+    ]
 
 
 def connectToRunningInstance(paths):
@@ -992,9 +993,9 @@ def connectToRunningInstance(paths):
 class SingleInstanceServer(QObject):
     """Receive font paths from later launches of the app."""
 
-    def __init__(self, port):
+    def __init__(self, mainWindow):
         super().__init__()
-        self.port = port
+        self.mainWindow = mainWindow
         self.server = QLocalServer(self)
         self.server.newConnection.connect(self.newConnection)
         self.server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
@@ -1022,9 +1023,8 @@ class SingleInstanceServer(QObject):
         if not isinstance(paths, list):
             return
         socket.disconnectFromServer()
-        for path in paths:
-            if isinstance(path, str) and isFontPath(path):
-                openFile(path, self.port)
+        if paths:
+            self.mainWindow.openFiles([p for p in paths if isinstance(p, str)])
 
 
 def main():
@@ -1032,7 +1032,7 @@ def main():
 
     # macOS already hands files to the running instance itself
     singleInstance = sys.platform != "darwin" and "--new-instance" not in sys.argv
-    paths = getFontPathsFromArguments(sys.argv[1:])
+    paths = getPathsFromArguments(sys.argv[1:])
     instanceRunning = singleInstance and connectToRunningInstance(paths)
 
     if instanceRunning and paths:
@@ -1052,11 +1052,8 @@ def main():
     )
     serverProcess.start()
 
-    app = FontraApplication(sys.argv, port)
+    app = FontraApplication(sys.argv)
     app.setWindowIcon(QIcon(str(resourcePath("icon/FontraIcon.ico"))))
-
-    if singleInstance and not instanceRunning:
-        singleInstanceServer = SingleInstanceServer(port)  # noqa: F841
 
     def cleanup():
         queue.put(None)
@@ -1071,6 +1068,10 @@ def main():
     app.aboutToQuit.connect(cleanup)
 
     mainWindow = FontraMainWidget(port)
+    app.fileOpenedSignal.connect(lambda path: mainWindow.openFiles([path]))
+
+    if singleInstance and not instanceRunning:
+        singleInstanceServer = SingleInstanceServer(mainWindow)  # noqa: F841
 
     app.setStyleSheet(resourcePath("style/style.qss").read_text(encoding="utf-8"))
 
@@ -1079,7 +1080,9 @@ def main():
     mainWindow.show()
 
     # app.arguments()[0] is the program name; Qt has already removed its own options
-    QTimer.singleShot(0, lambda: openPathsFromArguments(app.arguments()[1:], port))
+    initialPaths = getPathsFromArguments(app.arguments()[1:])
+    if initialPaths:
+        QTimer.singleShot(0, lambda: mainWindow.openFiles(initialPaths))
 
     if "test-startup" in sys.argv:
 

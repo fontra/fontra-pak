@@ -134,15 +134,15 @@ applicationSettings = QSettings("xyz.fontra", "FontraPak")
 
 
 class FontraApplication(QApplication):
-    macOSFileOpened = pyqtSignal(str)
+    fileOpenedSignal = pyqtSignal(str)
 
     def __init__(self, argv):
         super().__init__(argv)
 
     def event(self, event):
-        """Handle macOS FileOpen events."""
+        """Handle (likely only macOS) FileOpen events."""
         if event.type() == QEvent.Type.FileOpen:
-            self.macOSFileOpened.emit(event.file())
+            self.fileOpenedSignal.emit(event.file())
         else:
             return super().event(event)
 
@@ -1039,7 +1039,7 @@ def main():
     app.aboutToQuit.connect(cleanup)
 
     mainWindow = FontraMainWidget(port)
-    app.macOSFileOpened.connect(lambda path: mainWindow.openFiles([path]))
+    app.fileOpenedSignal.connect(lambda path: mainWindow.openFiles([path]))
 
     if singleInstance and not instanceRunning:
         singleInstanceServer = SingleInstanceServer(mainWindow)  # noqa: F841

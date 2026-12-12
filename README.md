@@ -2,19 +2,11 @@
 
 # Fontra Pak
 
-### A standalone font editor for the desktop
-
-[Website](https://fontra.xyz) •
 [Documentation](https://docs.fontra.xyz) •
 [Blog](https://blog.fontra.xyz) •
-[Releases](https://github.com/fontra/fontra-pak/releases/latest) •
-[Bug tracker](https://github.com/fontra/fontra-pak/issues) •
-[Discord](https://discord.gg/SeZWugEYzd) •
-[Fontra](https://github.com/fontra/fontra)
+[Discord](https://discord.gg/SeZWugEYzd)
 
-[![Release](https://img.shields.io/github/release/fontra/fontra-pak.svg)](https://github.com/fontra/fontra-pak/releases/latest)
-
-Fontra Pak is a cross-platform, standalone, bundled [Fontra](https://github.com/fontra/fontra) font editor for desktop use.
+Fontra Pak is a cross-platform, standalone, bundled [Fontra](https://github.com/fontra/fontra) application for desktop use.
 
 ## Download
 

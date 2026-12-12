@@ -613,17 +613,16 @@ class FontraMainWidget(QMainWindow):
 
         callInMainThread(self._setDownloadActionChecking, True)
 
-        try:
-            latestVersion, downloadURL = fetchLatestReleaseInfo()
-            self.latestDownloadURL = downloadURL
-            if downloadURL is not None and latestVersion != fontraVersion:
-                callInMainThread(self.downloadButton.show)
-            else:
-                # Try again in a bit more than a day (3_600_000 ms = 1 hour)
-                msDelay = int(uniform(24, 28) * 3_600_000)
-                callInMainThread(self.checkForUpdate, msDelay)
-        finally:
-            callInMainThread(self._setDownloadActionChecking, False)
+        latestVersion, downloadURL = fetchLatestReleaseInfo()
+        self.latestDownloadURL = downloadURL
+        if downloadURL is not None and latestVersion != fontraVersion:
+            callInMainThread(self.downloadButton.show)
+        else:
+            # Try again in a bit more than a day (3_600_000 ms = 1 hour)
+            msDelay = int(uniform(24, 28) * 3_600_000)
+            callInMainThread(self.checkForUpdate, msDelay)
+            
+        callInMainThread(self._setDownloadActionChecking, False)
 
     def goToLatestDownload(self):
         QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)
@@ -631,15 +630,13 @@ class FontraMainWidget(QMainWindow):
         callInNewThread(self._goToLatestDownload)
 
     def _goToLatestDownload(self):
-        try:
-            _, downloadURL = fetchLatestReleaseInfo(10)
-            callInMainThread(
-                openURL,
-                downloadURL if downloadURL is not None else latestReleasePageURL,
-            )
-        finally:
-            callInMainThread(QApplication.restoreOverrideCursor)
-            callInMainThread(self._setDownloadActionChecking, False)
+        _, downloadURL = fetchLatestReleaseInfo(10)
+        callInMainThread(
+            openURL,
+            downloadURL if downloadURL is not None else latestReleasePageURL,
+        )
+        callInMainThread(QApplication.restoreOverrideCursor)
+        callInMainThread(self._setDownloadActionChecking, False)
 
     def _setDownloadActionChecking(self, checking):
         self.downloadAction.setEnabled(not checking)

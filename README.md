@@ -55,7 +55,7 @@ The Qt pins in `requirements.txt` intentionally differ by platform:
 | Build target | PyQt6 / Qt version | Minimum platform | Reason |
 |---|---|---|---|
 | macOS universal2 | PyQt6 6.7.1 / Qt 6.7.3 | macOS 11 | Qt 6.8 requires macOS 12, so macOS stays on Qt 6.7 to keep macOS 11 support. |
-| Linux x86_64 | PyQt6 6.8.1 / Qt 6.8.2 | Ubuntu 22.04 | Qt 6.8 added a GNOME-style Wayland window decoration. With Qt 6.7 the GNOME titlebar was missing (see #278). The app is built on Ubuntu 22.04. |
+| Linux x86_64 | PyQt6 6.8.1 / Qt 6.8.2 | Ubuntu 22.04 | Qt 6.8 added a GNOME-style Wayland window decoration. With Qt 6.7 the GNOME titlebar was missing (see #278). The app is built on Ubuntu 22.04, so it needs glibc 2.35 or newer. |
 | Windows | PyQt6 6.8.1 / Qt 6.8.2 | Windows 10, version 1809 | Minimum for Qt 6.8. |
 
 The macOS minimum was checked on the shipped app (2026.10.2): the highest deployment target in its Mach-O files is 11.0.0. PyQt wheel tags are not a reliable guide to Qt's real macOS minimum.

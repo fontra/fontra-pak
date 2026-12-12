@@ -235,7 +235,6 @@ class FontraMainWidget(QMainWindow):
         self.port = port
         self.openProjects = set()
         self.preferencesWindow = None
-        self.latestDownloadURL = None
 
         menuBar = self.menuBar()
 
@@ -301,7 +300,7 @@ class FontraMainWidget(QMainWindow):
             self.downloadButton.setSizePolicy(
                 QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
             )
-            self.downloadButton.clicked.connect(lambda: openURL(self.latestDownloadURL))
+            self.downloadButton.clicked.connect(self.goToLatestDownload)
             self.downloadButton.hide()
             buttonsLayout.addWidget(self.downloadButton)
             if "test-startup" not in sys.argv and "dev" not in fontraVersion:
@@ -614,7 +613,6 @@ class FontraMainWidget(QMainWindow):
         callInMainThread(self._setDownloadActionChecking, True)
 
         latestVersion, downloadURL = fetchLatestReleaseInfo()
-        self.latestDownloadURL = downloadURL
         if downloadURL is not None and latestVersion != fontraVersion:
             callInMainThread(self.downloadButton.show)
         else:

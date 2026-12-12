@@ -606,27 +606,24 @@ class FontraMainWidget(QMainWindow):
         self.openProjects.discard(projectIdentifier)
 
     def checkForUpdate(self, msDelay):
-        QTimer.singleShot(msDelay, self._checkForUpdate)
+        QTimer.singleShot(msDelay, lambda: callInNewThread(self._checkForUpdate))
 
     def _checkForUpdate(self):
         print(f"Checking for update on {datetime.now()}")
 
-        self._setDownloadActionChecking(True)
+        callInMainThread(self._setDownloadActionChecking, True)
 
-        def worker():
-            try:
-                latestVersion, downloadURL = fetchLatestReleaseInfo()
-                self.latestDownloadURL = downloadURL
-                if downloadURL is not None and latestVersion != fontraVersion:
-                    callInMainThread(self.downloadButton.show)
-                else:
-                    # Try again in a bit more than a day (3_600_000 ms = 1 hour)
-                    msDelay = int(uniform(24, 28) * 3_600_000)
-                    callInMainThread(self.checkForUpdate, msDelay)
-            finally:
-                callInMainThread(self._setDownloadActionChecking, False)
-
-        callInNewThread(worker)
+        try:
+            latestVersion, downloadURL = fetchLatestReleaseInfo()
+            self.latestDownloadURL = downloadURL
+            if downloadURL is not None and latestVersion != fontraVersion:
+                callInMainThread(self.downloadButton.show)
+            else:
+                # Try again in a bit more than a day (3_600_000 ms = 1 hour)
+                msDelay = int(uniform(24, 28) * 3_600_000)
+                callInMainThread(self.checkForUpdate, msDelay)
+        finally:
+            callInMainThread(self._setDownloadActionChecking, False)
 
     def goToLatestDownload(self):
         QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)

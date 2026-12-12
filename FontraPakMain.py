@@ -619,7 +619,7 @@ class FontraMainWidget(QMainWindow):
             # Try again in a bit more than a day (3_600_000 ms = 1 hour)
             msDelay = int(uniform(24, 28) * 3_600_000)
             callInMainThread(self.checkForUpdate, msDelay)
-            
+
         callInMainThread(self._setCheckingForUpdate, False)
 
     def goToLatestDownload(self):

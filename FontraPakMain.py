@@ -306,7 +306,7 @@ class FontraMainWidget(QMainWindow):
             if "test-startup" not in sys.argv and "dev" not in fontraVersion:
                 # Put the button in checking mode early
                 # so the user can't trigger it before msDelay
-                self._setDownloadActionChecking(True)
+                self._setCheckingForUpdate(True)
                 self.checkForUpdate(1500)
 
         layout.addLayout(buttonsLayout)
@@ -610,7 +610,7 @@ class FontraMainWidget(QMainWindow):
     def _checkForUpdate(self):
         print(f"Checking for update on {datetime.now()}")
 
-        callInMainThread(self._setDownloadActionChecking, True)
+        callInMainThread(self._setCheckingForUpdate, True)
 
         latestVersion, downloadURL = fetchLatestReleaseInfo()
         if downloadURL is not None and latestVersion != fontraVersion:
@@ -620,11 +620,11 @@ class FontraMainWidget(QMainWindow):
             msDelay = int(uniform(24, 28) * 3_600_000)
             callInMainThread(self.checkForUpdate, msDelay)
             
-        callInMainThread(self._setDownloadActionChecking, False)
+        callInMainThread(self._setCheckingForUpdate, False)
 
     def goToLatestDownload(self):
         QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)
-        self._setDownloadActionChecking(True)
+        self._setCheckingForUpdate(True)
         callInNewThread(self._goToLatestDownload)
 
     def _goToLatestDownload(self):
@@ -634,13 +634,14 @@ class FontraMainWidget(QMainWindow):
             downloadURL if downloadURL is not None else latestReleasePageURL,
         )
         callInMainThread(QApplication.restoreOverrideCursor)
-        callInMainThread(self._setDownloadActionChecking, False)
+        callInMainThread(self._setCheckingForUpdate, False)
 
-    def _setDownloadActionChecking(self, checking):
+    def _setCheckingForUpdate(self, checking):
         self.downloadAction.setEnabled(not checking)
         self.downloadAction.setText(
             "Checking for latest release…" if checking else "Download latest Fontra Pak"
         )
+        self.downloadButton.setEnabled(not checking)
 
     def aboutFontra(self):
         showMessageDialog(

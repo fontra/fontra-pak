@@ -301,7 +301,7 @@ class FontraMainWidget(QMainWindow):
             self.downloadButton.setSizePolicy(
                 QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
             )
-            self.downloadButton.clicked.connect(self.goToLatestDownload)
+            self.downloadButton.clicked.connect(lambda: openURL(self.latestDownloadURL))
             self.downloadButton.hide()
             buttonsLayout.addWidget(self.downloadButton)
             if "test-startup" not in sys.argv and "dev" not in fontraVersion:
@@ -606,43 +606,44 @@ class FontraMainWidget(QMainWindow):
         self.openProjects.discard(projectIdentifier)
 
     def checkForUpdate(self, msDelay):
-        QTimer.singleShot(msDelay, self._fetchLatestRelease)
+        QTimer.singleShot(msDelay, self._checkForUpdate)
 
-    def _fetchLatestRelease(self, manual=False):
+    def _checkForUpdate(self):
         print(f"Checking for update on {datetime.now()}")
 
-        if manual:
-            QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)
         self._setDownloadActionChecking(True)
 
         def worker():
             try:
-                latestVersion, downloadURL = fetchLatestReleaseInfo(
-                    10 if manual else None
-                )
+                latestVersion, downloadURL = fetchLatestReleaseInfo()
                 self.latestDownloadURL = downloadURL
-                if manual:
-                    openURL(
-                        downloadURL if downloadURL is not None else latestReleasePageURL
-                    )
-                elif downloadURL is not None and latestVersion != fontraVersion:
+                if downloadURL is not None and latestVersion != fontraVersion:
                     callInMainThread(self.downloadButton.show)
                 else:
                     # Try again in a bit more than a day (3_600_000 ms = 1 hour)
                     msDelay = int(uniform(24, 28) * 3_600_000)
                     callInMainThread(self.checkForUpdate, msDelay)
             finally:
-                if manual:
-                    callInMainThread(QApplication.restoreOverrideCursor)
                 callInMainThread(self._setDownloadActionChecking, False)
 
         callInNewThread(worker)
 
     def goToLatestDownload(self):
-        if self.latestDownloadURL:
-            openURL(self.latestDownloadURL)
-        else:
-            self._fetchLatestRelease(True)
+        QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)
+        self._setDownloadActionChecking(True)
+
+        def worker():
+            try:
+                _, downloadURL = fetchLatestReleaseInfo(10)
+                callInMainThread(
+                    openURL,
+                    downloadURL if downloadURL is not None else latestReleasePageURL,
+                )
+            finally:
+                callInMainThread(QApplication.restoreOverrideCursor)
+                callInMainThread(self._setDownloadActionChecking, False)
+
+        callInNewThread(worker)
 
     def _setDownloadActionChecking(self, checking):
         self.downloadAction.setEnabled(not checking)

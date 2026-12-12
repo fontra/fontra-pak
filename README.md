@@ -6,8 +6,10 @@
 
 [Website](https://fontra.xyz) •
 [Documentation](https://docs.fontra.xyz) •
+[Blog](https://blog.fontra.xyz) •
 [Releases](https://github.com/fontra/fontra-pak/releases/latest) •
 [Bug tracker](https://github.com/fontra/fontra-pak/issues) •
+[Discord](https://discord.gg/SeZWugEYzd) •
 [Fontra](https://github.com/fontra/fontra)
 
 [![Release](https://img.shields.io/github/release/fontra/fontra-pak.svg)](https://github.com/fontra/fontra-pak/releases/latest)

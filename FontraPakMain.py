@@ -628,19 +628,18 @@ class FontraMainWidget(QMainWindow):
     def goToLatestDownload(self):
         QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)
         self._setDownloadActionChecking(True)
+        callInNewThread(self._goToLatestDownload)
 
-        def worker():
-            try:
-                _, downloadURL = fetchLatestReleaseInfo(10)
-                callInMainThread(
-                    openURL,
-                    downloadURL if downloadURL is not None else latestReleasePageURL,
-                )
-            finally:
-                callInMainThread(QApplication.restoreOverrideCursor)
-                callInMainThread(self._setDownloadActionChecking, False)
-
-        callInNewThread(worker)
+    def _goToLatestDownload(self):
+        try:
+            _, downloadURL = fetchLatestReleaseInfo(10)
+            callInMainThread(
+                openURL,
+                downloadURL if downloadURL is not None else latestReleasePageURL,
+            )
+        finally:
+            callInMainThread(QApplication.restoreOverrideCursor)
+            callInMainThread(self._setDownloadActionChecking, False)
 
     def _setDownloadActionChecking(self, checking):
         self.downloadAction.setEnabled(not checking)

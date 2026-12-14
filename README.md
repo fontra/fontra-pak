@@ -1,4 +1,10 @@
+<a href="https://fontra.xyz"><img src="icon/FontraIcon.svg" height="100px" width="100px" alt="Fontra"></a>
+
 # Fontra Pak
+
+[Documentation](https://docs.fontra.xyz) •
+[Blog](https://blog.fontra.xyz) •
+[Discord](https://discord.gg/SeZWugEYzd)
 
 Fontra Pak is a cross-platform, standalone, bundled [Fontra](https://github.com/fontra/fontra) application for desktop use.
 

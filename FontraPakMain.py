@@ -264,7 +264,9 @@ class FontraMainWidget(QMainWindow):
         helpMenu.addAction("Changelog", lambda: openURL(changelogURL))
         helpMenu.addSeparator()
         if sys.platform in {"darwin", "win32", "linux"} and not runningAsFlatpak():
-            helpMenu.addAction("Download latest Fontra Pak", self.goToLatestDownload)
+            self.downloadAction = helpMenu.addAction(
+                "Download latest Fontra Pak", self.goToLatestDownload
+            )
         helpMenu.addAction("About Fontra Pak", self.aboutFontra).setMenuRole(
             QAction.MenuRole.AboutRole
         )
@@ -301,7 +303,10 @@ class FontraMainWidget(QMainWindow):
             self.downloadButton.clicked.connect(self.goToLatestDownload)
             self.downloadButton.hide()
             buttonsLayout.addWidget(self.downloadButton)
-            if "test-startup" not in sys.argv:
+            if "test-startup" not in sys.argv and "dev" not in fontraVersion:
+                # Put the button in checking mode early
+                # so the user can't trigger it before msDelay
+                self._setCheckingForUpdate(True)
                 self.checkForUpdate(1500)
 
         layout.addLayout(buttonsLayout)
@@ -603,23 +608,40 @@ class FontraMainWidget(QMainWindow):
         QTimer.singleShot(msDelay, lambda: callInNewThread(self._checkForUpdate))
 
     def _checkForUpdate(self):
-        if "dev" in fontraVersion:
-            return
-
         print(f"Checking for update on {datetime.now()}")
 
-        latestVersion, downloadURL = fetchLatestReleaseInfo()
+        callInMainThread(self._setCheckingForUpdate, True)
 
+        latestVersion, downloadURL = fetchLatestReleaseInfo()
         if downloadURL is not None and latestVersion != fontraVersion:
             callInMainThread(self.downloadButton.show)
         else:
             # Try again in a bit more than a day (3_600_000 ms = 1 hour)
             msDelay = int(uniform(24, 28) * 3_600_000)
-            callInMainThread(self.checkForUpdate, int(msDelay))
+            callInMainThread(self.checkForUpdate, msDelay)
+
+        callInMainThread(self._setCheckingForUpdate, False)
 
     def goToLatestDownload(self):
-        _, downloadURL = fetchLatestReleaseInfo()
-        openURL(downloadURL if downloadURL is not None else latestReleasePageURL)
+        QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)
+        self._setCheckingForUpdate(True)
+        callInNewThread(self._goToLatestDownload)
+
+    def _goToLatestDownload(self):
+        _, downloadURL = fetchLatestReleaseInfo(10)
+        callInMainThread(
+            openURL,
+            downloadURL if downloadURL is not None else latestReleasePageURL,
+        )
+        callInMainThread(QApplication.restoreOverrideCursor)
+        callInMainThread(self._setCheckingForUpdate, False)
+
+    def _setCheckingForUpdate(self, checking):
+        self.downloadAction.setEnabled(not checking)
+        self.downloadAction.setText(
+            "Checking for latest release…" if checking else "Download latest Fontra Pak"
+        )
+        self.downloadButton.setEnabled(not checking)
 
     def aboutFontra(self):
         showMessageDialog(
@@ -680,9 +702,9 @@ class PreferencesWindow(QWidget):
         applicationSettings.setValue("prefs-pos", self.pos())
 
 
-def fetchLatestReleaseInfo() -> tuple[str, str | None]:
+def fetchLatestReleaseInfo(timeout=None) -> tuple[str, str | None]:
     try:
-        return _fetchLatestReleaseInfo()
+        return _fetchLatestReleaseInfo(timeout)
     except Exception:
         print("Failed to fetch release info")
         traceback.print_exc()
@@ -690,9 +712,9 @@ def fetchLatestReleaseInfo() -> tuple[str, str | None]:
     return "0.0.0", None
 
 
-def _fetchLatestReleaseInfo() -> tuple[str, str | None]:
+def _fetchLatestReleaseInfo(timeout=None) -> tuple[str, str | None]:
     url = "https://api.github.com/repos/fontra/fontra-pak/releases/latest"
-    response = urlopen(url)
+    response = urlopen(url, timeout=timeout)
     latestRelease = json.loads(response.read().decode("utf-8"))
     latestVersion = latestRelease["tag_name"]
 

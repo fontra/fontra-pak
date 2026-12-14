@@ -1071,7 +1071,12 @@ def main():
     if singleInstance:
         singleInstanceServer = SingleInstanceServer(mainWindow)  # noqa: F841
 
-    app.setStyleSheet(resourcePath("style/style.qss").read_text(encoding="utf-8"))
+    styleSheet = resourcePath("style/style.qss").read_text(encoding="utf-8")
+    app.setStyleSheet(styleSheet)
+    app.styleHints().colorSchemeChanged.connect(
+        # Delay slightly so Windows finishes updating its system palette before re-applying QSS
+        lambda: QTimer.singleShot(50, lambda: app.setStyleSheet(styleSheet))
+    )
 
     thread = callInNewThread(queueGetter, queue, mainWindow.messageFromServer)
 

@@ -40,8 +40,10 @@ from PyQt6.QtCore import (
     Qt,
     QTimer,
     pyqtSignal,
+    qFormatLogMessage,
+    qInstallMessageHandler,
 )
-from PyQt6.QtGui import QAction, QIcon, QKeySequence
+from PyQt6.QtGui import QAction, QIcon, QKeySequence, QTextCursor
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (
     QApplication,
@@ -229,12 +231,35 @@ class DropAreaFrame(QFrame):
         self.update()
 
 
+# Keep diagnostic output separate from the main application window.
+class DebugWindow(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Fontra Pak Debug")
+        self.setMinimumSize(700, 400)
+
+        self.outputView = QPlainTextEdit()
+        self.outputView.setReadOnly(True)
+        self.outputView.setMaximumBlockCount(10000)
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.outputView)
+
+    def appendOutput(self, text):
+        cursor = self.outputView.textCursor()
+        cursor.movePosition(QTextCursor.MoveOperation.End)
+        cursor.insertText(text)
+        self.outputView.setTextCursor(cursor)
+        self.outputView.ensureCursorVisible()
+
+
 class FontraMainWidget(QMainWindow):
     def __init__(self, port):
         super().__init__()
         self.port = port
         self.openProjects = set()
         self.preferencesWindow = None
+        self.debugWindow = DebugWindow(self)
 
         menuBar = self.menuBar()
 
@@ -262,6 +287,8 @@ class FontraMainWidget(QMainWindow):
         helpMenu = menuBar.addMenu("&Help")
         helpMenu.addAction("Documentation", lambda: openURL(docsURL))
         helpMenu.addAction("Changelog", lambda: openURL(changelogURL))
+        helpMenu.addSeparator()
+        helpMenu.addAction("Debug...", self.showDebugWindow)
         helpMenu.addSeparator()
         if sys.platform in {"darwin", "win32", "linux"} and not runningAsFlatpak():
             self.downloadAction = helpMenu.addAction(
@@ -488,6 +515,14 @@ class FontraMainWidget(QMainWindow):
         self.preferencesWindow.show()
         self.preferencesWindow.activateWindow()
         self.preferencesWindow.raise_()
+
+    def showDebugWindow(self):
+        self.debugWindow.show()
+        self.debugWindow.raise_()
+        self.debugWindow.activateWindow()
+
+    def debugOutput(self, text):
+        self.debugWindow.appendOutput(text)
 
     def quit(self):
         self.close()
@@ -875,11 +910,7 @@ class ProjectOpenListener:
 
 
 def runFontraServer(host, port, pluginsDirectory, queue):
-    logging.basicConfig(
-        format="%(asctime)s %(name)-17s %(levelname)-8s %(message)s",
-        level=logging.INFO,
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
+    configureDebugOutput(queue)
 
     projectManager = FileSystemProjectManager(
         None,
@@ -930,6 +961,84 @@ def callInNewThread(function, *args, **kwargs):
     thread = threading.Thread(target=function, args=args, kwargs=kwargs)
     thread.start()
     return thread
+
+
+class QueueStream:
+    def __init__(self, queue):
+        self.queue = queue
+
+    @property
+    def encoding(self):
+        return "utf-8"
+
+    def write(self, text):
+        if text:
+            self.queue.put(("debugOutput", (text,)))
+        return len(text)
+
+    def flush(self):
+        pass
+
+    def isatty(self):
+        return False
+
+
+class QueueLogHandler(logging.Handler):
+    def __init__(self, queue):
+        super().__init__()
+        self.queue = queue
+
+    def emit(self, record):
+        try:
+            self.queue.put(("debugOutput", (self.format(record) + "\n",)))
+        except Exception:
+            self.handleError(record)
+
+
+def configureDebugOutput(queue):
+    if not isinstance(sys.stdout, QueueStream) or sys.stdout.queue is not queue:
+        sys.stdout = QueueStream(queue)
+    if not isinstance(sys.stderr, QueueStream) or sys.stderr.queue is not queue:
+        sys.stderr = QueueStream(queue)
+
+    rootLogger = logging.getLogger()
+    rootLogger.setLevel(logging.INFO)
+    if not any(
+        isinstance(handler, QueueLogHandler) and handler.queue is queue
+        for handler in rootLogger.handlers
+    ):
+        handler = QueueLogHandler(queue)
+        handler.setFormatter(
+            logging.Formatter(
+                "%(asctime)s %(name)-17s %(levelname)-8s %(message)s",
+                datefmt="%Y-%m-%d %H:%M:%S",
+            )
+        )
+        rootLogger.addHandler(handler)
+
+
+_qtMessageHandler = None
+
+
+def configureQtMessageHandler(queue):
+    global _qtMessageHandler
+
+    originalStderr = sys.__stderr__
+
+    def messageHandler(messageType, context, message):
+        formattedMessage = qFormatLogMessage(messageType, context, message)
+        if not formattedMessage.endswith("\n"):
+            formattedMessage += "\n"
+        queue.put(("debugOutput", (formattedMessage,)))
+        if originalStderr is not None:
+            try:
+                originalStderr.write(formattedMessage)
+                originalStderr.flush()
+            except OSError:
+                pass
+
+    _qtMessageHandler = messageHandler
+    qInstallMessageHandler(_qtMessageHandler)
 
 
 def queueGetter(queue, callback):
@@ -1037,6 +1146,8 @@ def main():
         sys.exit(0)
 
     queue = multiprocessing.Queue()
+    configureDebugOutput(queue)
+    configureQtMessageHandler(queue)
     host = "localhost"
     port = findFreeTCPPort(host=host)
     serverProcess = multiprocessing.Process(

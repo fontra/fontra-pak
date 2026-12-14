@@ -149,11 +149,6 @@ class FontraApplication(QApplication):
         return True
 
 
-def updateTheme(app, styleSheet):
-    app.setStyleSheet("")
-    app.setStyleSheet(styleSheet)
-
-
 def getFontPath(path, fileType, mapping):
     extension = mapping[fileType]
     if not path.endswith(extension):
@@ -1050,10 +1045,10 @@ def main():
         singleInstanceServer = SingleInstanceServer(mainWindow)  # noqa: F841
 
     styleSheet = resourcePath("style/style.qss").read_text(encoding="utf-8")
-    updateTheme(app, styleSheet)
+    app.setStyleSheet(styleSheet)
     app.styleHints().colorSchemeChanged.connect(
         # Delay slightly so Windows finishes updating its system palette before re-applying QSS
-        lambda: QTimer.singleShot(50, lambda: updateTheme(app, styleSheet))
+        lambda: QTimer.singleShot(50, lambda: app.setStyleSheet(styleSheet))
     )
 
     thread = callInNewThread(queueGetter, queue, mainWindow.messageFromServer)

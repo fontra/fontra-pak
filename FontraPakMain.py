@@ -967,16 +967,15 @@ def connectToRunningInstance(paths):
     socket.connectToServer(singleInstanceName)
     if not socket.waitForConnected(500):
         return False
-    if paths:
-        # Allow the running instance to bring the browser window to the
-        # foreground when opening files from Windows File Explorer.
-        if sys.platform == "win32":
-            import ctypes
+    # Allow the running instance to bring its window or the browser to the
+    # foreground on Windows when opening files or raising an existing instance.
+    if sys.platform == "win32":
+        import ctypes
 
-            ctypes.windll.user32.AllowSetForegroundWindow(-1)  # -1 = ASFW_ANY
-        socket.write(json.dumps(paths).encode("utf-8"))
-        socket.flush()
-        socket.waitForBytesWritten(1000)
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)  # -1 = ASFW_ANY
+    socket.write(json.dumps(paths).encode("utf-8"))
+    socket.flush()
+    socket.waitForBytesWritten(1000)
     socket.disconnectFromServer()
     if socket.state() != QLocalSocket.LocalSocketState.UnconnectedState:
         socket.waitForDisconnected(1000)
@@ -1018,17 +1017,23 @@ class SingleInstanceServer(QObject):
         socket.disconnectFromServer()
         if paths:
             self.mainWindow.openFiles([p for p in paths if isinstance(p, str)])
+        else:
+            self.mainWindow.showMainWindow()
 
 
 def main():
     os.environ["SSL_CERT_FILE"] = certifi.where()
 
     # macOS already hands files to the running instance itself
-    singleInstance = sys.platform != "darwin" and "--new-instance" not in sys.argv
+    singleInstance = (
+        sys.platform != "darwin"
+        and "--new-instance" not in sys.argv
+        and "test-startup" not in sys.argv
+    )
     paths = getPathsFromArguments(sys.argv[1:])
     instanceRunning = singleInstance and connectToRunningInstance(paths)
 
-    if instanceRunning and paths:
+    if instanceRunning:
         sys.exit(0)
 
     queue = multiprocessing.Queue()
@@ -1063,7 +1068,7 @@ def main():
     mainWindow = FontraMainWidget(port)
     app.fileOpenedSignal.connect(lambda path: mainWindow.openFiles([path]))
 
-    if singleInstance and not instanceRunning:
+    if singleInstance:
         singleInstanceServer = SingleInstanceServer(mainWindow)  # noqa: F841
 
     app.setStyleSheet(resourcePath("style/style.qss").read_text(encoding="utf-8"))

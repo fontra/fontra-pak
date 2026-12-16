@@ -10,9 +10,21 @@ Fontra Pak is a cross-platform, standalone, bundled [Fontra](https://github.com/
 
 ## Download
 
-Binaries for macOS 11 and later, Windows 10 (version 1809 or later), and Ubuntu 22.04 or later (x86_64) can be [downloaded under releases](https://github.com/fontra/fontra-pak/releases/latest).
+Get the latest release from the [releases page](https://github.com/fontra/fontra-pak/releases/latest), or use a direct link below.
 
-For Linux, there are more options, such as `flatpak` and `snap`: https://docs.fontra.xyz/how-tos/installation/installing-fontra-pak-linux/
+**Recommended:**
+
+- **macOS:** [FontraPak-MacOS.dmg](https://github.com/fontra/fontra-pak/releases/latest/download/FontraPak-MacOS.dmg), or `brew install --cask fontra-pak`.
+- **Windows:** [FontraPak-Windows-Installer.msi](https://github.com/fontra/fontra-pak/releases/latest/download/FontraPak-Windows-Installer.msi), or `winget install --id Fontra.FontraPak`. The installer also associates supported font files, such as `.designspace` and `.glyphs`, with Fontra Pak.
+- **Linux:** Flatpak. See the [installation guide](https://docs.fontra.xyz/how-tos/installation/installing-fontra-pak-linux/).
+
+**Other options:**
+
+- **Windows (portable, no installation):** [FontraPak-Windows.zip](https://github.com/fontra/fontra-pak/releases/latest/download/FontraPak-Windows.zip)
+- **Linux (portable, no installation):** [FontraPak-Ubuntu.tgz](https://github.com/fontra/fontra-pak/releases/latest/download/FontraPak-Ubuntu.tgz)
+- **Linux snap:** [Fontra Pak (unofficial snap)](https://snapcraft.io/fontrapak), maintained by [mitradranirban](https://github.com/mitradranirban/fontrapak-snap). Install with `sudo snap install fontrapak`.
+
+Supported platforms: macOS 11 and later, Windows 10 (version 1809 or later), and Ubuntu 22.04 or later (x86_64, glibc 2.35 or newer).
 
 ## Run locally from source
 

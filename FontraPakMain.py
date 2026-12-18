@@ -659,8 +659,7 @@ class PreferencesWindow(QDialog):
         super().__init__(parent)
 
         self.setWindowTitle("Fontra Pak Preferences")
-        self.setMinimumSize(450, 100)
-        self.setMaximumHeight(100)
+        self.setMinimumWidth(600)
 
         pluginsLabel = QLabel("Plugins folder:")
 
@@ -687,17 +686,12 @@ class PreferencesWindow(QDialog):
         layout.addLayout(pathLayout)
         layout.addStretch()
 
-        self.resize(applicationSettings.value("prefs-size", QSize(600, 150)))
-
     def askFolder(self):
         previousPath = applicationSettings.value("plugins-dir", "")
         result = QFileDialog.getExistingDirectory(directory=previousPath)
         if result:
             applicationSettings.setValue("plugins-dir", result)
             self.pluginsDirectoryLabel.setText(result)
-
-    def closeEvent(self, event):
-        applicationSettings.setValue("prefs-size", self.size())
 
 
 def fetchLatestReleaseInfo(timeout=None) -> tuple[str, str | None]:

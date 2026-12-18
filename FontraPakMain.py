@@ -664,10 +664,11 @@ class PreferencesWindow(QDialog):
         buttonAskFolder = QPushButton("&Choose...")
         buttonAskFolder.clicked.connect(self.askFolder)
 
+        self.currentPluginsFolder = applicationSettings.value("plugins-dir", "")
         self.pluginsFolderEdit = QLineEdit()
         self.pluginsFolderEdit.setPlaceholderText("No folder selected")
         self.pluginsFolderEdit.setReadOnly(True)
-        self.pluginsFolderEdit.setText(applicationSettings.value("plugins-dir", ""))
+        self.pluginsFolderEdit.setText(self.currentPluginsFolder)
 
         pathLayout = QHBoxLayout()
         pathLayout.addWidget(buttonAskFolder)
@@ -677,11 +678,14 @@ class PreferencesWindow(QDialog):
         layout.addRow("Plugins folder:", pathLayout)
 
     def askFolder(self):
-        previousPath = applicationSettings.value("plugins-dir", "")
-        result = QFileDialog.getExistingDirectory(directory=previousPath)
+        result = QFileDialog.getExistingDirectory(directory=self.currentPluginsFolder)
         if result:
-            applicationSettings.setValue("plugins-dir", result)
-            self.pluginsFolderEdit.setText(result)
+            self.updatePluginsFolder(result)
+
+    def updatePluginsFolder(self, path):
+        self.currentPluginsFolder = path
+        applicationSettings.setValue("plugins-dir", path)
+        self.pluginsFolderEdit.setText(path)
 
 
 def fetchLatestReleaseInfo(timeout=None) -> tuple[str, str | None]:

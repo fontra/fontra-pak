@@ -483,8 +483,8 @@ class FontraMainWidget(QMainWindow):
         self.updateRecentFilesMenu()
 
     def preferences(self):
-        if self.preferencesWindow is None or not self.preferencesWindow.isVisible():
-            self.preferencesWindow = PreferencesWindow()
+        if self.preferencesWindow is None:
+            self.preferencesWindow = PreferencesWindow(self)
         self.preferencesWindow.show()
         self.preferencesWindow.activateWindow()
         self.preferencesWindow.raise_()
@@ -654,9 +654,9 @@ class FontraMainWidget(QMainWindow):
         )
 
 
-class PreferencesWindow(QWidget):
-    def __init__(self):
-        super().__init__()
+class PreferencesWindow(QDialog):
+    def __init__(self, parent):
+        super().__init__(parent)
 
         self.setWindowTitle("Fontra Pak Preferences")
         self.setMinimumSize(450, 100)
@@ -688,7 +688,6 @@ class PreferencesWindow(QWidget):
         layout.addStretch()
 
         self.resize(applicationSettings.value("prefs-size", QSize(600, 150)))
-        self.move(applicationSettings.value("prefs-pos", QPoint(150, 150)))
 
     def askFolder(self):
         previousPath = applicationSettings.value("plugins-dir", "")
@@ -699,7 +698,6 @@ class PreferencesWindow(QWidget):
 
     def closeEvent(self, event):
         applicationSettings.setValue("prefs-size", self.size())
-        applicationSettings.setValue("prefs-pos", self.pos())
 
 
 def fetchLatestReleaseInfo(timeout=None) -> tuple[str, str | None]:

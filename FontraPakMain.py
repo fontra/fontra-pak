@@ -685,7 +685,9 @@ class PreferencesWindow(QDialog):
         formLayout.addRow("Plugins folder:", pluginsFolderLayout)
 
     def askPluginsFolder(self):
-        result = QFileDialog.getExistingDirectory(directory=self.currentPluginsFolder)
+        result = QFileDialog.getExistingDirectory(
+            self, "Choose a plugin folder...", self.currentPluginsFolder
+        )
         if result:
             self.updatePluginsFolder(result)
 

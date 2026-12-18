@@ -49,6 +49,7 @@ from PyQt6.QtWidgets import (
     QDialog,
     QFileDialog,
     QFileIconProvider,
+    QFormLayout,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -661,8 +662,6 @@ class PreferencesWindow(QDialog):
         self.setWindowTitle("Fontra Pak Preferences")
         self.setMinimumWidth(600)
 
-        pluginsLabel = QLabel("Plugins folder:")
-
         buttonAskFolder = QPushButton("&Choose...")
         buttonAskFolder.setSizePolicy(
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
@@ -680,11 +679,8 @@ class PreferencesWindow(QDialog):
         pathLayout.addWidget(buttonAskFolder)
         pathLayout.addWidget(self.pluginsDirectoryLabel)
 
-        layout = QVBoxLayout(self)
-        layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        layout.addWidget(pluginsLabel)
-        layout.addLayout(pathLayout)
-        layout.addStretch()
+        layout = QFormLayout(self)
+        layout.addRow("Plugins folder:", pathLayout)
 
     def askFolder(self):
         previousPath = applicationSettings.value("plugins-dir", "")

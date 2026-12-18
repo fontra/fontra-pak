@@ -661,8 +661,8 @@ class PreferencesWindow(QDialog):
         self.setWindowTitle("Fontra Pak Preferences")
         self.setMinimumWidth(600)
 
-        buttonAskFolder = QPushButton("&Choose...")
-        buttonAskFolder.clicked.connect(self.askFolder)
+        askPluginsFolderButton = QPushButton("&Choose...")
+        askPluginsFolderButton.clicked.connect(self.askPluginsFolder)
 
         self.currentPluginsFolder = applicationSettings.value("plugins-dir", "")
         self.pluginsFolderEdit = QLineEdit()
@@ -676,15 +676,15 @@ class PreferencesWindow(QDialog):
             lambda: self.updatePluginsFolder("")
         )
 
-        pathLayout = QHBoxLayout()
-        pathLayout.addWidget(self.pluginsFolderEdit)
-        pathLayout.addWidget(buttonAskFolder)
-        pathLayout.addWidget(self.clearPluginsFolderButton)
+        pluginsFolderLayout = QHBoxLayout()
+        pluginsFolderLayout.addWidget(self.pluginsFolderEdit)
+        pluginsFolderLayout.addWidget(askPluginsFolderButton)
+        pluginsFolderLayout.addWidget(self.clearPluginsFolderButton)
 
-        layout = QFormLayout(self)
-        layout.addRow("Plugins folder:", pathLayout)
+        formLayout = QFormLayout(self)
+        formLayout.addRow("Plugins folder:", pluginsFolderLayout)
 
-    def askFolder(self):
+    def askPluginsFolder(self):
         result = QFileDialog.getExistingDirectory(directory=self.currentPluginsFolder)
         if result:
             self.updatePluginsFolder(result)

@@ -51,6 +51,7 @@ from PyQt6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
@@ -661,21 +662,16 @@ class PreferencesWindow(QDialog):
         self.setMinimumWidth(600)
 
         buttonAskFolder = QPushButton("&Choose...")
-        buttonAskFolder.setSizePolicy(
-            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
-        )
         buttonAskFolder.clicked.connect(self.askFolder)
 
-        self.pluginsDirectoryLabel = QLabel(
-            applicationSettings.value("plugins-dir", "")
-        )
-        self.pluginsDirectoryLabel.setTextInteractionFlags(
-            Qt.TextInteractionFlag.TextSelectableByMouse
-        )
+        self.pluginsFolderEdit = QLineEdit()
+        self.pluginsFolderEdit.setPlaceholderText("No folder selected")
+        self.pluginsFolderEdit.setReadOnly(True)
+        self.pluginsFolderEdit.setText(applicationSettings.value("plugins-dir", ""))
 
         pathLayout = QHBoxLayout()
         pathLayout.addWidget(buttonAskFolder)
-        pathLayout.addWidget(self.pluginsDirectoryLabel)
+        pathLayout.addWidget(self.pluginsFolderEdit)
 
         layout = QFormLayout(self)
         layout.addRow("Plugins folder:", pathLayout)
@@ -685,7 +681,7 @@ class PreferencesWindow(QDialog):
         result = QFileDialog.getExistingDirectory(directory=previousPath)
         if result:
             applicationSettings.setValue("plugins-dir", result)
-            self.pluginsDirectoryLabel.setText(result)
+            self.pluginsFolderEdit.setText(result)
 
 
 def fetchLatestReleaseInfo(timeout=None) -> tuple[str, str | None]:

@@ -670,9 +670,16 @@ class PreferencesWindow(QDialog):
         self.pluginsFolderEdit.setReadOnly(True)
         self.pluginsFolderEdit.setText(self.currentPluginsFolder)
 
+        self.clearPluginsFolderButton = QPushButton("Clear")
+        self.clearPluginsFolderButton.setEnabled(bool(self.currentPluginsFolder))
+        self.clearPluginsFolderButton.clicked.connect(
+            lambda: self.updatePluginsFolder("")
+        )
+
         pathLayout = QHBoxLayout()
-        pathLayout.addWidget(buttonAskFolder)
         pathLayout.addWidget(self.pluginsFolderEdit)
+        pathLayout.addWidget(buttonAskFolder)
+        pathLayout.addWidget(self.clearPluginsFolderButton)
 
         layout = QFormLayout(self)
         layout.addRow("Plugins folder:", pathLayout)
@@ -686,6 +693,7 @@ class PreferencesWindow(QDialog):
         self.currentPluginsFolder = path
         applicationSettings.setValue("plugins-dir", path)
         self.pluginsFolderEdit.setText(path)
+        self.clearPluginsFolderButton.setEnabled(bool(path))
 
 
 def fetchLatestReleaseInfo(timeout=None) -> tuple[str, str | None]:

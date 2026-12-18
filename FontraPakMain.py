@@ -1,3 +1,4 @@
+import _thread
 import asyncio
 import hashlib
 import json
@@ -230,9 +231,10 @@ class DropAreaFrame(QFrame):
 
 
 class FontraMainWidget(QMainWindow):
-    def __init__(self, port):
+    def __init__(self, port, parentWatchWrite):
         super().__init__()
         self.port = port
+        self.parentWatchWrite = parentWatchWrite
         self.openProjects = set()
         self.preferencesWindow = None
 
@@ -553,7 +555,7 @@ class FontraMainWidget(QMainWindow):
 
         exportProcess = multiprocessing.Process(
             target=exportFontToPath,
-            args=(sourcePath, destPath, fileExtension, logFilePath),
+            args=(sourcePath, destPath, fileExtension, logFilePath, self.parentWatchWrite),
         )
 
         def cancelExport():
@@ -737,7 +739,9 @@ def _fetchLatestReleaseInfo(timeout=None) -> tuple[str, str | None]:
     return latestVersion, assetInfos[0]["browser_download_url"] if assetInfos else None
 
 
-def exportFontToPath(sourcePath, destPath, fileExtension, logFilePath):
+def exportFontToPath(sourcePath, destPath, fileExtension, logFilePath, parentWatchWrite):
+    # Close the inherited write end so EOF isn't blocked if the launcher exits.
+    parentWatchWrite.close()
     logFile = open(logFilePath, "w")
     sys.stdout = sys.stderr = logFile
 
@@ -874,7 +878,22 @@ class ProjectOpenListener:
         self.appQueue.put(("projectClosed", (projectIdentifier,)))
 
 
-def runFontraServer(host, port, pluginsDirectory, queue):
+def watchParentProcess(pipe):
+    # Wait until the launcher closes the pipe (either on quit or crash).
+    try:
+        pipe.recv_bytes()
+    except (EOFError, OSError):
+        print("Fontra Pak process exited, shutting down the Fontra server...")
+        # Trigger KeyboardInterrupt so FontraServer.run() shuts down gracefully.
+        _thread.interrupt_main()
+    finally:
+        pipe.close()
+
+
+def runFontraServer(host, port, pluginsDirectory, queue, parentWatchRead, parentWatchWrite):
+    # Close the inherited write end so the server can detect launcher exit.
+    parentWatchWrite.close()
+
     logging.basicConfig(
         format="%(asctime)s %(name)-17s %(levelname)-8s %(message)s",
         level=logging.INFO,
@@ -897,6 +916,11 @@ def runFontraServer(host, port, pluginsDirectory, queue):
         ),
     )
     server.setup()
+
+    threading.Thread(
+        target=watchParentProcess, args=(parentWatchRead,), daemon=True
+    ).start()
+
     server.run(showLaunchBanner=False)
 
 
@@ -1037,6 +1061,7 @@ def main():
         sys.exit(0)
 
     queue = multiprocessing.Queue()
+    parentWatchRead, parentWatchWrite = multiprocessing.Pipe(duplex=False)
     host = "localhost"
     port = findFreeTCPPort(host=host)
     serverProcess = multiprocessing.Process(
@@ -1046,26 +1071,36 @@ def main():
             port,
             applicationSettings.value("plugins-dir") or None,
             queue,
+            parentWatchRead,
+            parentWatchWrite,
         ),
     )
     serverProcess.start()
+    # The server has its own copy of the read end
+    # so we close the parent's one.
+    parentWatchRead.close()
 
     app = FontraApplication(sys.argv)
     app.setWindowIcon(QIcon(str(resourcePath("icon/FontraIcon.ico"))))
 
     def cleanup():
+        parentWatchWrite.close()
         queue.put(None)
         thread.join()
-        process = psutil.Process(serverProcess.pid)
-        for p in [process] + process.children(recursive=True):
-            if sys.platform != "win32":
-                p.send_signal(signal.SIGINT)
-            else:
-                p.terminate()
+        # Give the server a moment to shutdown gracefully before forcing termination.
+        serverProcess.join(timeout=5)
+        if serverProcess.is_alive():
+            process = psutil.Process(serverProcess.pid)
+            for p in [process] + process.children(recursive=True):
+                if sys.platform != "win32":
+                    p.send_signal(signal.SIGINT)
+                else:
+                    p.terminate()
+            serverProcess.join()
 
     app.aboutToQuit.connect(cleanup)
 
-    mainWindow = FontraMainWidget(port)
+    mainWindow = FontraMainWidget(port, parentWatchWrite)
     app.fileOpenedSignal.connect(lambda path: mainWindow.openFiles([path]))
 
     if singleInstance:

@@ -34,9 +34,7 @@ from PyQt6.QtCore import (
     QEvent,
     QFileInfo,
     QObject,
-    QPoint,
     QSettings,
-    QSize,
     Qt,
     QTimer,
     pyqtSignal,
@@ -49,9 +47,11 @@ from PyQt6.QtWidgets import (
     QDialog,
     QFileDialog,
     QFileIconProvider,
+    QFormLayout,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
@@ -483,8 +483,8 @@ class FontraMainWidget(QMainWindow):
         self.updateRecentFilesMenu()
 
     def preferences(self):
-        if self.preferencesWindow is None or not self.preferencesWindow.isVisible():
-            self.preferencesWindow = PreferencesWindow()
+        if self.preferencesWindow is None:
+            self.preferencesWindow = PreferencesWindow(self)
         self.preferencesWindow.show()
         self.preferencesWindow.activateWindow()
         self.preferencesWindow.raise_()
@@ -654,52 +654,48 @@ class FontraMainWidget(QMainWindow):
         )
 
 
-class PreferencesWindow(QWidget):
-    def __init__(self):
-        super().__init__()
+class PreferencesWindow(QDialog):
+    def __init__(self, parent):
+        super().__init__(parent)
 
         self.setWindowTitle("Fontra Pak Preferences")
-        self.setMinimumSize(450, 100)
-        self.setMaximumHeight(100)
+        self.setMinimumWidth(600)
 
-        pluginsLabel = QLabel("Plugins folder:")
+        askPluginsFolderButton = QPushButton("&Choose...")
+        askPluginsFolderButton.clicked.connect(self.askPluginsFolder)
 
-        buttonAskFolder = QPushButton("&Choose...")
-        buttonAskFolder.setSizePolicy(
-            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
+        self.currentPluginsFolder = applicationSettings.value("plugins-dir", "")
+        self.pluginsFolderEdit = QLineEdit()
+        self.pluginsFolderEdit.setPlaceholderText("No folder selected")
+        self.pluginsFolderEdit.setReadOnly(True)
+        self.pluginsFolderEdit.setText(self.currentPluginsFolder)
+
+        self.clearPluginsFolderButton = QPushButton("Clear")
+        self.clearPluginsFolderButton.setEnabled(bool(self.currentPluginsFolder))
+        self.clearPluginsFolderButton.clicked.connect(
+            lambda: self.updatePluginsFolder("")
         )
-        buttonAskFolder.clicked.connect(self.askFolder)
 
-        self.pluginsDirectoryLabel = QLabel(
-            applicationSettings.value("plugins-dir", "")
+        pluginsFolderLayout = QHBoxLayout()
+        pluginsFolderLayout.addWidget(self.pluginsFolderEdit)
+        pluginsFolderLayout.addWidget(askPluginsFolderButton)
+        pluginsFolderLayout.addWidget(self.clearPluginsFolderButton)
+
+        formLayout = QFormLayout(self)
+        formLayout.addRow("Plugins folder:", pluginsFolderLayout)
+
+    def askPluginsFolder(self):
+        result = QFileDialog.getExistingDirectory(
+            self, "Choose a plugin folder...", self.currentPluginsFolder
         )
-        self.pluginsDirectoryLabel.setTextInteractionFlags(
-            Qt.TextInteractionFlag.TextSelectableByMouse
-        )
-
-        pathLayout = QHBoxLayout()
-        pathLayout.addWidget(buttonAskFolder)
-        pathLayout.addWidget(self.pluginsDirectoryLabel)
-
-        layout = QVBoxLayout(self)
-        layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        layout.addWidget(pluginsLabel)
-        layout.addLayout(pathLayout)
-        layout.addStretch()
-
-        self.resize(applicationSettings.value("prefs-size", QSize(600, 150)))
-        self.move(applicationSettings.value("prefs-pos", QPoint(150, 150)))
-
-    def askFolder(self):
-        previousPath = applicationSettings.value("plugins-dir", "")
-        result = QFileDialog.getExistingDirectory(directory=previousPath)
         if result:
-            applicationSettings.setValue("plugins-dir", result)
-            self.pluginsDirectoryLabel.setText(result)
+            self.updatePluginsFolder(result)
 
-    def closeEvent(self, event):
-        applicationSettings.setValue("prefs-size", self.size())
-        applicationSettings.setValue("prefs-pos", self.pos())
+    def updatePluginsFolder(self, path):
+        self.currentPluginsFolder = path
+        applicationSettings.setValue("plugins-dir", path)
+        self.pluginsFolderEdit.setText(path)
+        self.clearPluginsFolderButton.setEnabled(bool(path))
 
 
 def fetchLatestReleaseInfo(timeout=None) -> tuple[str, str | None]:

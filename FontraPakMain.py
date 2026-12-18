@@ -555,7 +555,13 @@ class FontraMainWidget(QMainWindow):
 
         exportProcess = multiprocessing.Process(
             target=exportFontToPath,
-            args=(sourcePath, destPath, fileExtension, logFilePath, self.parentWatchWrite),
+            args=(
+                sourcePath,
+                destPath,
+                fileExtension,
+                logFilePath,
+                self.parentWatchWrite,
+            ),
         )
 
         def cancelExport():
@@ -739,7 +745,9 @@ def _fetchLatestReleaseInfo(timeout=None) -> tuple[str, str | None]:
     return latestVersion, assetInfos[0]["browser_download_url"] if assetInfos else None
 
 
-def exportFontToPath(sourcePath, destPath, fileExtension, logFilePath, parentWatchWrite):
+def exportFontToPath(
+    sourcePath, destPath, fileExtension, logFilePath, parentWatchWrite
+):
     # Close the inherited write end so EOF isn't blocked if the launcher exits.
     parentWatchWrite.close()
     logFile = open(logFilePath, "w")
@@ -890,7 +898,9 @@ def watchParentProcess(pipe):
         pipe.close()
 
 
-def runFontraServer(host, port, pluginsDirectory, queue, parentWatchRead, parentWatchWrite):
+def runFontraServer(
+    host, port, pluginsDirectory, queue, parentWatchRead, parentWatchWrite
+):
     # Close the inherited write end so the server can detect launcher exit.
     parentWatchWrite.close()
 

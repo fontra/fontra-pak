@@ -659,7 +659,7 @@ class PreferencesWindow(QWidget):
         super().__init__()
 
         self.setWindowTitle("Fontra Pak Preferences")
-        self.setMinimumWidth(600)
+        self.setMinimumWidth(450)
 
         askPluginsFolderButton = QPushButton("&Choose...")
         askPluginsFolderButton.clicked.connect(self.askPluginsFolder)
@@ -684,6 +684,15 @@ class PreferencesWindow(QWidget):
         formLayout = QFormLayout(self)
         formLayout.addRow("Plugins folder:", pluginsFolderLayout)
 
+        windowWidth = applicationSettings.value("prefs-width", 600, type=int)
+        windowHeight = self.sizeHint().height()
+        self.resize(windowWidth, windowHeight)
+        self.setFixedHeight(windowHeight)
+
+        pos = applicationSettings.value("prefs-pos")
+        if pos is not None:
+            self.move(pos)
+
     def askPluginsFolder(self):
         result = QFileDialog.getExistingDirectory(
             self, "Choose a plugin folder...", self.currentPluginsFolder
@@ -696,6 +705,11 @@ class PreferencesWindow(QWidget):
         applicationSettings.setValue("plugins-dir", path)
         self.pluginsFolderEdit.setText(path)
         self.clearPluginsFolderButton.setEnabled(bool(path))
+
+    def closeEvent(self, event):
+        applicationSettings.setValue("prefs-width", self.width())
+        applicationSettings.setValue("prefs-pos", self.pos())
+        super().closeEvent(event)
 
 
 def fetchLatestReleaseInfo(timeout=None) -> tuple[str, str | None]:

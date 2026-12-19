@@ -485,7 +485,7 @@ class FontraMainWidget(QMainWindow):
     def preferences(self):
         if self.preferencesWindow is None:
             self.preferencesWindow = PreferencesWindow()
-        self.preferencesWindow.show()
+        self.preferencesWindow.showNormal()
         self.preferencesWindow.activateWindow()
         self.preferencesWindow.raise_()
 

@@ -664,23 +664,16 @@ class PreferencesWindow(QWidget):
         askPluginsFolderButton = QPushButton("&Choose...")
         askPluginsFolderButton.clicked.connect(self.askPluginsFolder)
 
-        self.currentPluginsFolder = applicationSettings.value("plugins-dir", "")
         self.pluginsFolderEdit = QLineEdit()
         self.pluginsFolderEdit.setPlaceholderText("No folder selected")
-        self.pluginsFolderEdit.setReadOnly(True)
-        self.pluginsFolderEdit.setText(self.currentPluginsFolder)
-
-        self.clearPluginsFolderButton = QPushButton("Clear")
-        self.clearPluginsFolderButton.setEnabled(bool(self.currentPluginsFolder))
-        self.clearPluginsFolderButton.clicked.connect(
-            lambda: self.updatePluginsFolder("")
-        )
+        self.pluginsFolderEdit.setClearButtonEnabled(True)
+        self.pluginsFolderEdit.setText(applicationSettings.value("plugins-dir", ""))
+        self.pluginsFolderEdit.textChanged.connect(self.onPluginsFolderEdited)
 
         pluginsFolderLayout = QHBoxLayout()
         pluginsFolderLayout.setContentsMargins(0, 0, 0, 0)
         pluginsFolderLayout.addWidget(self.pluginsFolderEdit, 1)
         pluginsFolderLayout.addWidget(askPluginsFolderButton)
-        pluginsFolderLayout.addWidget(self.clearPluginsFolderButton)
 
         formLayout = QFormLayout(self)
         formLayout.setFieldGrowthPolicy(
@@ -700,17 +693,16 @@ class PreferencesWindow(QWidget):
             self.move(pos)
 
     def askPluginsFolder(self):
+        previousPath = applicationSettings.value("plugins-dir", "")
         result = QFileDialog.getExistingDirectory(
-            self, "Choose a plugin folder...", self.currentPluginsFolder
+            self, "Choose a plugin folder...", previousPath
         )
         if result:
-            self.updatePluginsFolder(result)
+            self.pluginsFolderEdit.setText(result)
 
-    def updatePluginsFolder(self, path):
-        self.currentPluginsFolder = path
+    def onPluginsFolderEdited(self):
+        path = self.pluginsFolderEdit.text().strip()
         applicationSettings.setValue("plugins-dir", path)
-        self.pluginsFolderEdit.setText(path)
-        self.clearPluginsFolderButton.setEnabled(bool(path))
 
     def closeEvent(self, event):
         applicationSettings.setValue("prefs-width", self.width())

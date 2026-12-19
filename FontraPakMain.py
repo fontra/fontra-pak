@@ -484,7 +484,7 @@ class FontraMainWidget(QMainWindow):
 
     def preferences(self):
         if self.preferencesWindow is None:
-            self.preferencesWindow = PreferencesWindow(self)
+            self.preferencesWindow = PreferencesWindow()
         self.preferencesWindow.show()
         self.preferencesWindow.activateWindow()
         self.preferencesWindow.raise_()
@@ -654,9 +654,9 @@ class FontraMainWidget(QMainWindow):
         )
 
 
-class PreferencesWindow(QDialog):
-    def __init__(self, parent):
-        super().__init__(parent)
+class PreferencesWindow(QWidget):
+    def __init__(self):
+        super().__init__()
 
         self.setWindowTitle("Fontra Pak Preferences")
         self.setMinimumWidth(600)

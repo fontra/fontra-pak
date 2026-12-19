@@ -707,7 +707,6 @@ class PreferencesWindow(QWidget):
     def closeEvent(self, event):
         applicationSettings.setValue("prefs-width", self.width())
         applicationSettings.setValue("prefs-pos", self.pos())
-        super().closeEvent(event)
 
 
 def fetchLatestReleaseInfo(timeout=None) -> tuple[str, str | None]:

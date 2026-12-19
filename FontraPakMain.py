@@ -677,11 +677,17 @@ class PreferencesWindow(QWidget):
         )
 
         pluginsFolderLayout = QHBoxLayout()
-        pluginsFolderLayout.addWidget(self.pluginsFolderEdit)
+        pluginsFolderLayout.setContentsMargins(0, 0, 0, 0)
+        pluginsFolderLayout.addWidget(self.pluginsFolderEdit, 1)
         pluginsFolderLayout.addWidget(askPluginsFolderButton)
         pluginsFolderLayout.addWidget(self.clearPluginsFolderButton)
 
         formLayout = QFormLayout(self)
+        formLayout.setFieldGrowthPolicy(
+            QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
+        )
+        formLayout.setFormAlignment(Qt.AlignmentFlag.AlignLeft)
+        formLayout.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
         formLayout.addRow("Plugins folder:", pluginsFolderLayout)
 
         windowWidth = applicationSettings.value("prefs-width", 600, type=int)

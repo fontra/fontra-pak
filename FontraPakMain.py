@@ -661,19 +661,24 @@ class PreferencesWindow(QWidget):
         self.setWindowTitle("Fontra Pak Preferences")
         self.setMinimumWidth(450)
 
+        self.initialPluginsFolder = applicationSettings.value("plugins-dir", "")
+
         askPluginsFolderButton = QPushButton("&Choose...")
         askPluginsFolderButton.clicked.connect(self.askPluginsFolder)
 
         self.pluginsFolderEdit = QLineEdit()
         self.pluginsFolderEdit.setPlaceholderText("No folder selected")
         self.pluginsFolderEdit.setClearButtonEnabled(True)
-        self.pluginsFolderEdit.setText(applicationSettings.value("plugins-dir", ""))
+        self.pluginsFolderEdit.setText(self.initialPluginsFolder)
         self.pluginsFolderEdit.textChanged.connect(self.onPluginsFolderEdited)
 
         pluginsFolderLayout = QHBoxLayout()
         pluginsFolderLayout.setContentsMargins(0, 0, 0, 0)
         pluginsFolderLayout.addWidget(self.pluginsFolderEdit, 1)
         pluginsFolderLayout.addWidget(askPluginsFolderButton)
+
+        self.restartNote = QLabel(" ")
+        self.restartNote.setEnabled(False)
 
         formLayout = QFormLayout(self)
         formLayout.setFieldGrowthPolicy(
@@ -682,6 +687,7 @@ class PreferencesWindow(QWidget):
         formLayout.setFormAlignment(Qt.AlignmentFlag.AlignLeft)
         formLayout.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
         formLayout.addRow("Plugins folder:", pluginsFolderLayout)
+        formLayout.addRow("", self.restartNote)
 
         windowWidth = applicationSettings.value("prefs-width", 600, type=int)
         windowHeight = self.sizeHint().height()
@@ -703,6 +709,11 @@ class PreferencesWindow(QWidget):
     def onPluginsFolderEdited(self):
         path = self.pluginsFolderEdit.text().strip()
         applicationSettings.setValue("plugins-dir", path)
+        self.restartNote.setText(
+            "Restart Fontra Pak for changes to take effect."
+            if path != self.initialPluginsFolder
+            else " "
+        )
 
     def closeEvent(self, event):
         applicationSettings.setValue("prefs-width", self.width())

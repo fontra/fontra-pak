@@ -707,7 +707,7 @@ class PreferencesWindow(QWidget):
             self.pluginsFolderEdit.setText(result)
 
     def onPluginsFolderEdited(self):
-        path = self.pluginsFolderEdit.text().strip()
+        path = self.pluginsFolderEdit.text().strip(" \"'")
         applicationSettings.setValue("plugins-dir", path)
         self.restartNote.setText(
             "Restart Fontra Pak for changes to take effect."

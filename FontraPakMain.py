@@ -35,9 +35,7 @@ from PyQt6.QtCore import (
     QEvent,
     QFileInfo,
     QObject,
-    QPoint,
     QSettings,
-    QSize,
     Qt,
     QTimer,
     pyqtSignal,
@@ -50,9 +48,11 @@ from PyQt6.QtWidgets import (
     QDialog,
     QFileDialog,
     QFileIconProvider,
+    QFormLayout,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
@@ -485,9 +485,9 @@ class FontraMainWidget(QMainWindow):
         self.updateRecentFilesMenu()
 
     def preferences(self):
-        if self.preferencesWindow is None or not self.preferencesWindow.isVisible():
+        if self.preferencesWindow is None:
             self.preferencesWindow = PreferencesWindow()
-        self.preferencesWindow.show()
+        self.preferencesWindow.showNormal()
         self.preferencesWindow.activateWindow()
         self.preferencesWindow.raise_()
 
@@ -667,46 +667,64 @@ class PreferencesWindow(QWidget):
         super().__init__()
 
         self.setWindowTitle("Fontra Pak Preferences")
-        self.setMinimumSize(450, 100)
-        self.setMaximumHeight(100)
+        self.setMinimumWidth(450)
 
-        pluginsLabel = QLabel("Plugins folder:")
+        self.initialPluginsFolder = applicationSettings.value("plugins-dir", "")
 
-        buttonAskFolder = QPushButton("&Choose...")
-        buttonAskFolder.setSizePolicy(
-            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
+        askPluginsFolderButton = QPushButton("&Choose...")
+        askPluginsFolderButton.clicked.connect(self.askPluginsFolder)
+
+        self.pluginsFolderEdit = QLineEdit()
+        self.pluginsFolderEdit.setPlaceholderText("No folder selected")
+        self.pluginsFolderEdit.setClearButtonEnabled(True)
+        self.pluginsFolderEdit.setText(self.initialPluginsFolder)
+        self.pluginsFolderEdit.textChanged.connect(self.onPluginsFolderEdited)
+
+        pluginsFolderLayout = QHBoxLayout()
+        pluginsFolderLayout.setContentsMargins(0, 0, 0, 0)
+        pluginsFolderLayout.addWidget(self.pluginsFolderEdit, 1)
+        pluginsFolderLayout.addWidget(askPluginsFolderButton)
+
+        self.restartNote = QLabel(" ")
+        self.restartNote.setEnabled(False)
+
+        formLayout = QFormLayout(self)
+        formLayout.setFieldGrowthPolicy(
+            QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
         )
-        buttonAskFolder.clicked.connect(self.askFolder)
+        formLayout.setFormAlignment(Qt.AlignmentFlag.AlignLeft)
+        formLayout.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
+        formLayout.addRow("Plugins folder:", pluginsFolderLayout)
+        formLayout.addRow("", self.restartNote)
 
-        self.pluginsDirectoryLabel = QLabel(
-            applicationSettings.value("plugins-dir", "")
-        )
-        self.pluginsDirectoryLabel.setTextInteractionFlags(
-            Qt.TextInteractionFlag.TextSelectableByMouse
-        )
+        windowWidth = applicationSettings.value("prefs-width", 600, type=int)
+        windowHeight = self.sizeHint().height()
+        self.resize(windowWidth, windowHeight)
+        self.setFixedHeight(windowHeight)
 
-        pathLayout = QHBoxLayout()
-        pathLayout.addWidget(buttonAskFolder)
-        pathLayout.addWidget(self.pluginsDirectoryLabel)
+        pos = applicationSettings.value("prefs-pos")
+        if pos is not None:
+            self.move(pos)
 
-        layout = QVBoxLayout(self)
-        layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        layout.addWidget(pluginsLabel)
-        layout.addLayout(pathLayout)
-        layout.addStretch()
-
-        self.resize(applicationSettings.value("prefs-size", QSize(600, 150)))
-        self.move(applicationSettings.value("prefs-pos", QPoint(150, 150)))
-
-    def askFolder(self):
+    def askPluginsFolder(self):
         previousPath = applicationSettings.value("plugins-dir", "")
-        result = QFileDialog.getExistingDirectory(directory=previousPath)
+        result = QFileDialog.getExistingDirectory(
+            self, "Choose a plugin folder...", previousPath
+        )
         if result:
-            applicationSettings.setValue("plugins-dir", result)
-            self.pluginsDirectoryLabel.setText(result)
+            self.pluginsFolderEdit.setText(result)
+
+    def onPluginsFolderEdited(self):
+        path = self.pluginsFolderEdit.text().strip(" \"'")
+        applicationSettings.setValue("plugins-dir", path)
+        self.restartNote.setText(
+            "Restart Fontra Pak for changes to take effect."
+            if path != self.initialPluginsFolder
+            else " "
+        )
 
     def closeEvent(self, event):
-        applicationSettings.setValue("prefs-size", self.size())
+        applicationSettings.setValue("prefs-width", self.width())
         applicationSettings.setValue("prefs-pos", self.pos())
 
 

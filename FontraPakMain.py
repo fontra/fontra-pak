@@ -694,6 +694,7 @@ class PreferencesWindow(QWidget):
         )
         formLayout.setFormAlignment(Qt.AlignmentFlag.AlignLeft)
         formLayout.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
+        formLayout.setVerticalSpacing(0)
         formLayout.addRow("Plugins folder:", pluginsFolderLayout)
         formLayout.addRow("", self.restartNote)
 
